@@ -1,0 +1,613 @@
+/* ==========================================================
+   Site shell: left icon rail + left-aligned top nav.
+   Loaded by every page after its own styles. The rail itself is
+   added by /shell.js; the layout rules below don't wait for it, so
+   the page doesn't jump when the script runs.
+   Palette: #EDCC6F yellow, #D2EBFF pale blue, #88CAFC sky blue,
+            #404066 indigo, #2B2C41 navy.
+   ========================================================== */
+
+:root { --rail-w: 76px; }
+
+/* ---------- Top nav (tablet and up) ---------- */
+@media (min-width: 601px) {
+  .top-nav {
+    justify-content: flex-start !important;
+    gap: 34px !important;
+    padding: 20px 32px 20px 40px !important;
+  }
+  .top-nav .nav-links > a,
+  .top-nav > a {
+    font-size: 17px !important;
+    opacity: .62;
+    transition: opacity .2s ease, color .25s ease;
+    position: relative;
+  }
+  .top-nav .nav-links > a:hover,
+  .top-nav .nav-links > a:focus-visible { opacity: 1; }
+  .top-nav .nav-links > a.is-active { opacity: 1; }
+  .top-nav .nav-links > a.is-active::after {
+    content: ''; position: absolute; left: 50%; bottom: -9px;
+    width: 6px; height: 6px; margin-left: -3px; border-radius: 50%;
+    background: #EDCC6F;
+  }
+  /* theme toggle: round glass button on the far right */
+  .top-nav .darkmode-toggle {
+    margin-left: auto !important;
+    width: 44px !important; height: 44px !important;
+    border-radius: 50% !important;
+    background: rgba(210,235,255,.16) !important;
+    -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+    box-shadow: inset 0 0 0 1px rgba(210,235,255,.18);
+  }
+  .top-nav .darkmode-toggle:hover,
+  .top-nav .darkmode-toggle:focus-visible { background: rgba(210,235,255,.28) !important; }
+  .top-nav .darkmode-toggle svg { width: 21px !important; height: 21px !important; }
+}
+
+/* ---------- Icon rail (desktop) ---------- */
+.bl-rail { display: none; }
+
+@media (min-width: 901px) {
+  body { padding-left: var(--rail-w) !important; }
+  .top-nav { left: var(--rail-w) !important; }
+
+  .bl-rail {
+    position: fixed; top: 0; bottom: 0; left: 0;
+    width: var(--rail-w);
+    z-index: 4900;
+    display: flex; flex-direction: column; align-items: center;
+    padding: 18px 0 22px;
+    gap: 10px;
+    background: rgba(210,235,255,.92);
+    border-right: 1px solid rgba(43,44,65,.08);
+    -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px);
+    font-family: 'Hello Headline', Arial, sans-serif;
+  }
+  body.dark .bl-rail {
+    background: rgba(43,44,65,.96);
+    border-right-color: rgba(210,235,255,.07);
+  }
+
+  .bl-rail__logo {
+    display: grid; place-items: center;
+    width: 46px; height: 46px; margin-bottom: 26px;
+    border-radius: 14px;
+    background: #88CAFC;
+    box-shadow: 0 4px 14px rgba(43,44,65,.25);
+    overflow: hidden;
+  }
+  .bl-rail__logo img { width: 40px; height: 40px; object-fit: contain; display: block; }
+
+  .bl-rail__nav { display: flex; flex-direction: column; align-items: center; gap: 14px; }
+
+  .bl-rail a.bl-rail__item,
+  .bl-rail button.bl-rail__item {
+    position: relative;
+    display: grid; place-items: center;
+    width: 48px; height: 48px;
+    border-radius: 50%;
+    border: 0; padding: 0; background: transparent; cursor: pointer;
+    color: #404066;
+    transition: background .2s ease, color .2s ease, transform .15s ease;
+  }
+  body.dark .bl-rail .bl-rail__item { color: #D2EBFF; }
+  .bl-rail .bl-rail__item svg {
+    width: 22px; height: 22px; fill: none; stroke: currentColor;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+  .bl-rail .bl-rail__item:hover,
+  .bl-rail .bl-rail__item:focus-visible { background: rgba(64,64,102,.12); outline: none; }
+  body.dark .bl-rail .bl-rail__item:hover,
+  body.dark .bl-rail .bl-rail__item:focus-visible { background: rgba(210,235,255,.08); }
+  .bl-rail .bl-rail__item:active { transform: scale(.94); }
+
+  .bl-rail .bl-rail__item.is-active { background: #404066; color: #EDCC6F; }
+  body.dark .bl-rail .bl-rail__item.is-active { background: #404066; color: #EDCC6F; }
+
+  /* hover label */
+  .bl-rail .bl-rail__item::after {
+    content: attr(data-label);
+    position: absolute; left: calc(100% + 12px); top: 50%;
+    transform: translate(-4px, -50%);
+    white-space: nowrap;
+    padding: 6px 11px; border-radius: 8px;
+    background: #2B2C41; color: #D2EBFF;
+    font-size: 14px; letter-spacing: .3px;
+    opacity: 0; pointer-events: none;
+    transition: opacity .15s ease, transform .15s ease;
+    box-shadow: 0 6px 18px rgba(43,44,65,.35);
+  }
+  body.dark .bl-rail .bl-rail__item::after { background: #404066; }
+  .bl-rail .bl-rail__item:hover::after,
+  .bl-rail .bl-rail__item:focus-visible::after { opacity: 1; transform: translate(0, -50%); }
+
+  .bl-rail__spacer { flex: 1; }
+
+  .bl-rail__theme .sun, .bl-rail__theme .moon { display: none; }
+  body:not(.dark) .bl-rail__theme .moon { display: block; }
+  body.dark .bl-rail__theme .sun { display: block; }
+
+  /* The rail has its own theme button, so the top one can go. */
+  .top-nav .darkmode-toggle { display: none !important; }
+}
+
+/* ---------- Nav gets a bar once the page scrolls ---------- */
+.top-nav { transition: background .25s ease, box-shadow .25s ease, padding .25s ease; }
+@media (min-width: 601px) {
+  body.bl-scrolled .top-nav { padding-top: 14px !important; padding-bottom: 14px !important; }
+}
+/* the bar is always navy, so links on it are always light */
+body.bl-scrolled .top-nav a,
+body.bl-scrolled .top-nav a.nav-on-light,
+body.dark.bl-scrolled .top-nav a.nav-on-light { color: #D2EBFF !important; }
+body.dark.bl-scrolled .top-nav a.is-active { color: #EDCC6F !important; }
+body.bl-scrolled .top-nav .nav-on-light svg,
+body.bl-scrolled .top-nav .nav-on-light svg * { stroke: #D2EBFF !important; }
+
+/* ==========================================================
+   One frosted-glass look for every see-through surface.
+   Light glass: round/pill buttons over pictures.
+   Dark glass: bars, panels, menus and card text strips.
+   ========================================================== */
+:root {
+  --glass-light: rgba(210,235,255,.16);
+  --glass-light-hover: rgba(210,235,255,.28);
+  --glass-dark: rgba(43,44,65,.55);
+  --glass-blur: blur(18px) saturate(160%);
+  --glass-edge: inset 0 0 0 1px rgba(210,235,255,.2);
+}
+
+/* light glass buttons */
+.feature__more,
+body .show-page .show-actions #shuffle-button:not(.active),
+.top-nav .darkmode-toggle,
+.player-overlay .close-player,
+.player-overlay .pip-expand {
+  background: var(--glass-light) !important;
+  -webkit-backdrop-filter: var(--glass-blur) !important; backdrop-filter: var(--glass-blur) !important;
+  box-shadow: var(--glass-edge);
+}
+.feature__more:hover, .feature__more:focus-visible,
+body .show-page .show-actions #shuffle-button:not(.active):hover,
+.top-nav .darkmode-toggle:hover,
+.player-overlay .close-player:hover,
+.player-overlay .pip-expand:hover { background: var(--glass-light-hover) !important; }
+
+/* dark glass surfaces */
+.toast,
+.bluey-tracks-panel,
+.ep-arrow svg {
+  background: var(--glass-dark) !important;
+  -webkit-backdrop-filter: var(--glass-blur) !important; backdrop-filter: var(--glass-blur) !important;
+}
+.toast, .bluey-tracks-panel, .ep-arrow svg { box-shadow: var(--glass-edge), 0 8px 24px rgba(43,44,65,.3); }
+.ep-arrow:hover svg { background: rgba(64,64,102,.75) !important; }
+
+
+/* mobile menu drawer */
+@media (max-width: 600px) {
+  .nav-links.open {
+    background: rgba(43,44,65,.72) !important;
+    -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+    box-shadow: var(--glass-edge), 4px 0 24px rgba(43,44,65,.35) !important;
+  }
+  .nav-links.open a { color: #D2EBFF !important; }
+}
+
+/* ---------- Frosted strips that fade into the picture (no hard edge) ----------
+   The blur lives on a ::before layer whose top is masked from clear to
+   solid, so the glass melts into what's above instead of ending in a line. */
+body .show-page .show-episodes #episodes li .ep-info,
+#featuredEpisodes .ep-card-label,
+.poster-info,
+body.bl-scrolled .top-nav {
+  background: transparent !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  border-top: 0 !important;
+  isolation: isolate;
+}
+body .show-page .show-episodes #episodes li .ep-info::before,
+#featuredEpisodes .ep-card-label::before,
+.poster-info::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  left: 0; right: 0; bottom: 0; top: -34px;
+  background: linear-gradient(to bottom, rgba(43,44,65,0) 0%, rgba(43,44,65,.5) 40%, rgba(43,44,65,.62) 100%);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 42%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 42%);
+}
+/* nav (tablet / phone): glass behind the links, fading out downward */
+body.bl-scrolled .top-nav::before {
+  content: ''; position: absolute; z-index: -1; pointer-events: none;
+  left: 0; right: 0; top: 0; bottom: -28px;
+  background: linear-gradient(to top, rgba(43,44,65,0) 0%, rgba(43,44,65,.55) 45%, rgba(43,44,65,.65) 100%);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  -webkit-mask-image: linear-gradient(to top, transparent 0, #000 50%);
+          mask-image: linear-gradient(to top, transparent 0, #000 50%);
+}
+
+/* ---------- Desktop: the side rail is the navigation, so no top bar ---------- */
+@media (min-width: 901px) {
+  .top-nav, .mobile-menu-overlay { display: none !important; }
+}
+
+/* Home card title: the clamp used overflow:hidden, which cut off the
+   fade layer above it (hard line). One line, no clipping. */
+#featuredEpisodes .ep-card-label {
+  display: block !important; overflow: visible !important;
+  white-space: nowrap; -webkit-line-clamp: unset;
+}
+
+/* ---------- Light mode: pale frost with navy text on cards ---------- */
+body:not(.dark) .show-page .show-episodes #episodes li .ep-info::before,
+body:not(.dark) #featuredEpisodes .ep-card-label::before,
+body:not(.dark) .poster-info::before {
+  background: linear-gradient(to bottom, rgba(210,235,255,0) 0%, rgba(210,235,255,.6) 40%, rgba(210,235,255,.74) 100%);
+}
+body:not(.dark) .show-page .show-episodes #episodes li .ep-info h2,
+body:not(.dark) #featuredEpisodes .ep-card-label,
+body:not(.dark) .poster-info .poster-info-title { color: #2B2C41 !important; text-shadow: none !important; }
+body:not(.dark) .show-page .show-episodes #episodes li .ep-meta,
+body:not(.dark) .show-page .show-episodes #episodes li .ep-info p,
+body:not(.dark) .poster-info .poster-info-desc,
+body:not(.dark) .poster-info .poster-info-sub { color: #404066 !important; text-shadow: none !important; }
+
+/* ---------- Side rail: floating liquid glass ----------
+   A rounded pane floating over the page. Mostly clear, so it takes the
+   colour of whatever is behind it; the bright rim and top sheen give
+   the glassy edge. Hero pictures run underneath it. */
+@media (min-width: 901px) {
+  :root { --rail-space: 96px; }
+  body { padding-left: var(--rail-space) !important; }
+  .bl-rail {
+    top: 12px !important; bottom: 12px !important; left: 12px !important;
+    width: 72px !important;
+    border-radius: 36px;
+    border: 0 !important;
+    background: linear-gradient(160deg, rgba(210,235,255,.62) 0%, rgba(210,235,255,.44) 38%, rgba(210,235,255,.38) 70%, rgba(210,235,255,.5) 100%) !important;
+    -webkit-backdrop-filter: blur(12px) saturate(190%) brightness(1.08) !important;
+            backdrop-filter: blur(12px) saturate(190%) brightness(1.08) !important;
+    box-shadow:
+      inset 1.5px 1.5px 0 rgba(210,235,255,.75),
+      inset -1px -1px 0 rgba(210,235,255,.3),
+      inset 0 0 18px rgba(210,235,255,.18),
+      0 10px 34px rgba(43,44,65,.22) !important;
+    overflow: visible;
+  }
+  body.dark .bl-rail {
+    background: linear-gradient(160deg, rgba(64,64,102,.5) 0%, rgba(43,44,65,.38) 40%, rgba(43,44,65,.34) 70%, rgba(64,64,102,.44) 100%) !important;
+    box-shadow:
+      inset 1.5px 1.5px 0 rgba(210,235,255,.45),
+      inset -1px -1px 0 rgba(210,235,255,.14),
+      inset 0 0 18px rgba(210,235,255,.08),
+      0 10px 34px rgba(43,44,65,.45) !important;
+  }
+  /* top sheen */
+  .bl-rail::before {
+    content: ''; position: absolute; left: 8px; right: 8px; top: 6px; height: 34%;
+    border-radius: 30px 30px 50% 50% / 30px 30px 18% 18%;
+    background: linear-gradient(to bottom, rgba(210,235,255,.32), rgba(210,235,255,0));
+    pointer-events: none;
+  }
+  .bl-rail > * { position: relative; }
+  .bl-rail__logo { background: rgba(136,202,252,.85) !important; }
+  .top-nav { left: var(--rail-space) !important; }
+
+  /* let the big hero pictures run under the floating rail */
+  .feature { margin-left: calc(-1 * var(--rail-space)); padding-left: calc(var(--rail-space) + 56px) !important; }
+  body .show-page .show-backdrop { left: calc(-1 * var(--rail-space)) !important; }
+  .ep-rail { margin-left: calc(-56px - var(--rail-space)) !important; }
+  body .show-page .show-episodes #episodes { padding-left: calc(56px + var(--rail-space)) !important; scroll-padding-left: calc(56px + var(--rail-space)) !important; }
+  .ep-arrow--prev { left: var(--rail-space) !important; }
+}
+
+/* ---------- Top nav (tablet) and menu button (phone): same liquid glass ---------- */
+:root {
+  --lg-bg-light: linear-gradient(160deg, rgba(210,235,255,.62) 0%, rgba(210,235,255,.44) 38%, rgba(210,235,255,.38) 70%, rgba(210,235,255,.5) 100%);
+  --lg-bg-dark: linear-gradient(160deg, rgba(64,64,102,.5) 0%, rgba(43,44,65,.38) 40%, rgba(43,44,65,.34) 70%, rgba(64,64,102,.44) 100%);
+  --lg-filter: blur(12px) saturate(190%) brightness(1.08);
+  --lg-shadow-light: inset 1.5px 1.5px 0 rgba(210,235,255,.75), inset -1px -1px 0 rgba(210,235,255,.3), inset 0 0 18px rgba(210,235,255,.18), 0 10px 30px rgba(43,44,65,.2);
+  --lg-shadow-dark: inset 1.5px 1.5px 0 rgba(210,235,255,.45), inset -1px -1px 0 rgba(210,235,255,.14), inset 0 0 18px rgba(210,235,255,.08), 0 10px 30px rgba(43,44,65,.45);
+}
+@media (min-width: 601px) and (max-width: 900px) {
+  .top-nav {
+    top: 12px !important; left: 12px !important; right: auto !important;
+    width: max-content; max-width: calc(100vw - 24px);
+    gap: 26px !important;
+    padding: 10px 12px 10px 26px !important;
+    border-radius: 999px;
+    background: var(--lg-bg-light) !important;
+    -webkit-backdrop-filter: var(--lg-filter) !important; backdrop-filter: var(--lg-filter) !important;
+    box-shadow: var(--lg-shadow-light) !important;
+  }
+  body.dark .top-nav { background: var(--lg-bg-dark) !important; box-shadow: var(--lg-shadow-dark) !important; }
+  /* keep the frosted pill after scrolling (beats the fade-bar rule) */
+  body.bl-scrolled .top-nav {
+    padding-top: 10px !important; padding-bottom: 10px !important;
+    background: var(--lg-bg-light) !important;
+    -webkit-backdrop-filter: var(--lg-filter) !important; backdrop-filter: var(--lg-filter) !important;
+  }
+  body.dark.bl-scrolled .top-nav { background: var(--lg-bg-dark) !important; }
+  body.bl-scrolled .top-nav::before { display: none; }
+  .top-nav .darkmode-toggle { margin-left: 4px !important; width: 40px !important; height: 40px !important; }
+  .top-nav .nav-links > a.is-active::after { bottom: -7px; }
+
+  /* link colours on the pill (ignore the picture-based colour switching) */
+  body .top-nav .nav-links > a,
+  body .top-nav .nav-links > a.nav-on-light { color: #2B2C41 !important; text-shadow: none; }
+  body .top-nav .nav-links > a.is-active { color: #2B2C41 !important; }
+  body .top-nav .nav-links > a.is-active::after { background: #404066; }
+  body .top-nav .darkmode-toggle svg, body .top-nav .darkmode-toggle svg * { stroke: #2B2C41 !important; }
+  body.dark .top-nav .nav-links > a,
+  body.dark .top-nav .nav-links > a.nav-on-light { color: #D2EBFF !important; }
+  body.dark .top-nav .nav-links > a.is-active { color: #EDCC6F !important; }
+  body.dark .top-nav .nav-links > a.is-active::after { background: #EDCC6F; }
+  body.dark .top-nav .darkmode-toggle svg, body.dark .top-nav .darkmode-toggle svg * { stroke: #EDCC6F !important; }
+}
+@media (max-width: 600px) {
+  body.bl-scrolled .top-nav::before { display: none; }
+  .top-nav .hamburger-btn {
+    display: grid !important; place-items: center;
+    width: 46px; height: 46px; padding: 0 !important; border-radius: 50%;
+    background: var(--lg-bg-light) !important;
+    -webkit-backdrop-filter: var(--lg-filter); backdrop-filter: var(--lg-filter);
+    box-shadow: var(--lg-shadow-light);
+  }
+  .top-nav .hamburger-btn svg { width: 24px !important; height: 24px !important; stroke: #2B2C41 !important; }
+  .top-nav .hamburger-btn svg * { stroke: #2B2C41 !important; }
+  body.dark .top-nav .hamburger-btn { background: var(--lg-bg-dark) !important; box-shadow: var(--lg-shadow-dark); }
+  body.dark .top-nav .hamburger-btn svg, body.dark .top-nav .hamburger-btn svg * { stroke: #EDCC6F !important; }
+}
+
+/* ---------- Info pills (genres, age rating) on the hero: frosted glass ---------- */
+.meta-pill, .feature__pill {
+  background: var(--glass-light);
+  -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+  border-color: rgba(210,235,255,.35) !important;
+  box-shadow: inset 1px 1px 0 rgba(210,235,255,.35);
+  text-shadow: none;
+}
+.meta-pill--rating { border-color: rgba(237,204,111,.6) !important; }
+
+/* ---------- Australian classification colours (classification.gov.au marks) ---------- */
+.rt {
+  border-color: transparent !important;
+  font-weight: bold;
+  text-shadow: none !important;
+  -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  box-shadow: 0 2px 8px rgba(43,44,65,.25) !important;
+}
+.rt-g   { background: #0DB14B !important; color: #FFFFFF !important; }
+.rt-pg  { background: #FFF100 !important; color: #231F20 !important; }
+.rt-m   { background: #00ADEE !important; color: #FFFFFF !important; }
+.rt-ma  { background: #ED1C24 !important; color: #FFFFFF !important; }
+.rt-r,
+.rt-x   { background: #231F20 !important; color: #FFFFFF !important; box-shadow: 0 0 0 1px rgba(255,255,255,.35) !important; }
+.rt-ctc { background: #F7941D !important; color: #231F20 !important; }
+/* every rating mark is the same pill, sized to its text */
+.rt {
+  display: inline-flex !important; align-items: center; justify-content: center;
+  border-radius: 999px !important;
+  padding: .18em .8em !important;
+  line-height: 1.25 !important;
+  letter-spacing: .3px;
+}
+/* next to the genre pills, the rating pill uses their exact size */
+.meta-pill.rt, .feature__pill.rt { padding: 3px 14px !important; line-height: 1.3 !important; min-width: 3.2em; }
+@media (max-width: 900px) { .meta-pill.rt { padding: 2px 12px !important; } }
+
+/* tablet nav pill sits in the middle of the top */
+@media (min-width: 601px) and (max-width: 900px) {
+  .top-nav { left: 50% !important; transform: translateX(-50%); }
+}
+/* side rail: no logo, icons start at the top */
+.bl-rail__logo { display: none !important; }
+@media (min-width: 901px) { .bl-rail { padding-top: 22px !important; } }
+
+/* ==========================================================
+   Selected = a raised glass bubble (same recipe everywhere)
+   ========================================================== */
+:root {
+  --bubble-bg: linear-gradient(160deg, rgba(210,235,255,.5) 0%, rgba(210,235,255,.2) 55%, rgba(210,235,255,.3) 100%);
+  --bubble-shadow: inset 1.5px 1.5px 0 rgba(210,235,255,.85), inset -1px -1px 0 rgba(210,235,255,.3), 0 4px 14px rgba(43,44,65,.22);
+  --bubble-bg-dark: linear-gradient(160deg, rgba(210,235,255,.26) 0%, rgba(210,235,255,.08) 55%, rgba(210,235,255,.14) 100%);
+  --bubble-shadow-dark: inset 1.5px 1.5px 0 rgba(210,235,255,.5), inset -1px -1px 0 rgba(210,235,255,.14), 0 4px 16px rgba(43,44,65,.4);
+}
+
+/* no inner sheen shape in the rail */
+.bl-rail::before { display: none !important; }
+
+/* rail: current page */
+@media (min-width: 901px) {
+  .bl-rail .bl-rail__item.is-active,
+  body.dark .bl-rail .bl-rail__item.is-active {
+    background: var(--bubble-bg-dark);
+    box-shadow: var(--bubble-shadow-dark);
+    color: #EDCC6F;
+  }
+  body:not(.dark) .bl-rail .bl-rail__item.is-active {
+    background: var(--bubble-bg);
+    box-shadow: var(--bubble-shadow);
+    color: #2B2C41;
+  }
+}
+
+/* tablet nav pill: current page */
+@media (min-width: 601px) and (max-width: 900px) {
+  body .top-nav .nav-links > a { padding: 8px 14px; border-radius: 999px; }
+  .top-nav { gap: 6px !important; padding-left: 10px !important; }
+  body .top-nav .nav-links > a.is-active::after { display: none; }
+  body .top-nav .nav-links > a.is-active { background: var(--bubble-bg); box-shadow: var(--bubble-shadow); }
+  body.dark .top-nav .nav-links > a.is-active { background: var(--bubble-bg-dark); box-shadow: var(--bubble-shadow-dark); }
+}
+
+/* season tabs: selected tab is a bubble instead of an underline */
+body .show-page .season-tabs { border-bottom: 0 !important; gap: 8px !important; padding: 2px; }
+body .show-page .season-tabs .season-selector__button,
+body .show-page .season-tabs .season-selector__button:hover,
+body .show-page .season-tabs .season-selector__button:focus {
+  padding: 8px 20px !important; border-radius: 999px !important;
+}
+body .show-page .season-tabs .season-selector__button.selected::after { display: none !important; }
+/* selected tab: yellow text; the glass bubble behind it is the sliding
+   .season-bubble drawn by the show page */
+body .show-page .season-tabs .season-selector__button.selected {
+  color: #EDCC6F !important; text-shadow: none !important;
+}
+body .show-page .season-tabs .season-selector__button:not(.selected):hover { background: rgba(210,235,255,.1) !important; }
+
+
+/* ---------- Phone menu drawer: floating liquid glass, bubble on current page ---------- */
+@media (max-width: 600px) {
+  .nav-links.open {
+    top: 12px !important; left: 12px !important; bottom: 12px !important; height: auto !important;
+    width: 230px !important;
+    padding: 78px 12px 18px !important;
+    gap: 6px !important;
+    border-radius: 30px;
+    background: var(--lg-bg-light) !important;
+    -webkit-backdrop-filter: var(--lg-filter) !important; backdrop-filter: var(--lg-filter) !important;
+    box-shadow: var(--lg-shadow-light) !important;
+  }
+  body.dark .nav-links.open { background: var(--lg-bg-dark) !important; box-shadow: var(--lg-shadow-dark) !important; }
+  .nav-links.open a {
+    display: block; padding: 11px 18px !important; border-radius: 999px;
+    font-size: 18px !important; opacity: 1 !important;
+    color: #2B2C41 !important; text-shadow: none !important;
+    transition: background .2s ease;
+  }
+  body.dark .nav-links.open a { color: #D2EBFF !important; }
+  .nav-links.open a:hover { background: rgba(210,235,255,.18); }
+  .nav-links.open a.is-active { background: var(--bubble-bg); box-shadow: var(--bubble-shadow); }
+  body.dark .nav-links.open a.is-active { background: var(--bubble-bg-dark); box-shadow: var(--bubble-shadow-dark); color: #EDCC6F !important; }
+  .nav-links.open a.is-active::after { display: none; }
+  .nav-links.open .darkmode-toggle {
+    margin: 10px 0 0 6px !important; width: 46px !important; height: 46px !important; border-radius: 50% !important;
+    background: var(--bubble-bg) !important; box-shadow: var(--bubble-shadow) !important;
+  }
+  body.dark .nav-links.open .darkmode-toggle { background: var(--bubble-bg-dark) !important; box-shadow: var(--bubble-shadow-dark) !important; }
+  .nav-links.open .darkmode-toggle svg, .nav-links.open .darkmode-toggle svg * { stroke: #2B2C41 !important; }
+  body.dark .nav-links.open .darkmode-toggle svg, body.dark .nav-links.open .darkmode-toggle svg * { stroke: #EDCC6F !important; }
+  .top-nav .hamburger-btn { position: relative; z-index: 1001; }
+  .mobile-menu-overlay.open { background: rgba(43,44,65,.25) !important; }
+}
+
+/* phone menu button: small-bubble glass (the panel recipe's wide inner
+   glow made a ring on a button this small) */
+@media (max-width: 600px) {
+  .top-nav .hamburger-btn {
+    background:
+      linear-gradient(160deg, rgba(210,235,255,.55) 0%, rgba(210,235,255,.3) 55%, rgba(210,235,255,.4) 100%),
+      rgba(136,202,252,.35) !important;
+    box-shadow: inset 1.5px 1.5px 0 rgba(210,235,255,.85), inset -1px -1px 0 rgba(210,235,255,.3), 0 3px 10px rgba(43,44,65,.2) !important;
+    -webkit-backdrop-filter: blur(14px) saturate(160%) !important; backdrop-filter: blur(14px) saturate(160%) !important;
+  }
+  body.dark .top-nav .hamburger-btn {
+    background:
+      linear-gradient(160deg, rgba(210,235,255,.22) 0%, rgba(210,235,255,.06) 55%, rgba(210,235,255,.12) 100%),
+      rgba(43,44,65,.5) !important;
+    box-shadow: inset 1.5px 1.5px 0 rgba(210,235,255,.5), inset -1px -1px 0 rgba(210,235,255,.14), 0 3px 10px rgba(43,44,65,.3) !important;
+  }
+}
+
+/* phone menu open: the menu button moves inside the drawer's top corner,
+   drops its own bubble (the drawer is the glass) and turns into an X */
+@media (max-width: 600px) {
+  .top-nav .hamburger-btn svg line { transition: transform .25s ease, opacity .2s ease; transform-origin: 12px 12px; }
+  .top-nav:has(.nav-links.open) .hamburger-btn {
+    transform: translate(12px, 14px);
+    background: transparent !important; box-shadow: none !important;
+    -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+  }
+  .top-nav .hamburger-btn { transition: transform .25s ease, background .2s ease, box-shadow .2s ease; }
+  .top-nav:has(.nav-links.open) .hamburger-btn svg line:nth-child(1) { transform: translateY(6px) rotate(45deg); }
+  .top-nav:has(.nav-links.open) .hamburger-btn svg line:nth-child(2) { opacity: 0; }
+  .top-nav:has(.nav-links.open) .hamburger-btn svg line:nth-child(3) { transform: translateY(-6px) rotate(-45deg); }
+  .nav-links.open { padding-top: 84px !important; }
+}
+
+/* open menu: use the same close icon as the player's X (drawn, not
+   morphed from the three lines), in a small glass bubble */
+@media (max-width: 600px) {
+  .top-nav:has(.nav-links.open) .hamburger-btn svg { opacity: 0; }
+  .top-nav .hamburger-btn::after {
+    content: ''; position: absolute; inset: 0; margin: auto; width: 22px; height: 22px;
+    background: currentColor; opacity: 0; transition: opacity .2s ease;
+    -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat;
+            mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round'%3E%3Cpath d='M18 6 6 18M6 6l12 12'/%3E%3C/svg%3E") center / contain no-repeat;
+  }
+  .top-nav .hamburger-btn { color: #2B2C41; }
+  body.dark .top-nav .hamburger-btn { color: #EDCC6F; }
+  .top-nav:has(.nav-links.open) .hamburger-btn::after { opacity: 1; }
+  .top-nav:has(.nav-links.open) .hamburger-btn {
+    width: 40px !important; height: 40px !important;
+    transform: translate(14px, 16px);
+    background: var(--bubble-bg) !important; box-shadow: var(--bubble-shadow) !important;
+  }
+  body.dark .top-nav:has(.nav-links.open) .hamburger-btn {
+    background: var(--bubble-bg-dark) !important; box-shadow: var(--bubble-shadow-dark) !important;
+  }
+}
+
+/* ==========================================================
+   Phones: the backdrop is a banner across the top only (whole picture
+   visible, fading into the page), and the logo + info sit below it on
+   the plain page colour.
+   ========================================================== */
+@media (max-width: 600px) {
+  :root { --banner-h: 62vw; }
+
+  /* show page */
+  body .show-page .show-backdrop {
+    height: var(--banner-h) !important; min-height: 0 !important;
+    background-position: center 30% !important;
+  }
+  body .show-page .show-backdrop::after,
+  body:not(.dark) .show-page .show-backdrop::after {
+    background:
+      linear-gradient(to top, var(--page-bg) 0%, rgba(43,44,65,0) 45%),
+      linear-gradient(to bottom, rgba(43,44,65,.25) 0%, rgba(43,44,65,0) 30%) !important;
+  }
+  body .show-page .show-hero {
+    align-items: flex-start !important;
+    padding: calc(var(--banner-h) - 64px) 18px 20px !important;
+    min-height: 0 !important;
+  }
+
+  /* home page */
+  .feature {
+    align-items: flex-start !important; min-height: 0 !important;
+    padding: calc(var(--banner-h) - 64px) 18px 40px !important;
+  }
+  .feature__bg { bottom: auto !important; height: var(--banner-h); background-position: center 30% !important; }
+  .feature__bg::after {
+    background:
+      linear-gradient(to top, var(--page-bg) 0%, rgba(43,44,65,0) 45%),
+      linear-gradient(to bottom, rgba(43,44,65,.25) 0%, rgba(43,44,65,0) 30%) !important;
+  }
+  .category { margin-top: 0 !important; }
+
+  /* light mode: the text now sits on sky blue, so it goes navy */
+  body:not(.dark) .show-page .show-title,
+  body:not(.dark) .show-page .show-meta,
+  body:not(.dark) .show-page .show-desc,
+  body:not(.dark) .feature__title,
+  body:not(.dark) .feature__meta,
+  body:not(.dark) .feature__desc { color: #2B2C41 !important; text-shadow: none !important; }
+  body:not(.dark) .show-page .show-hero__content { text-shadow: none !important; }
+  body:not(.dark) .meta-pill:not(.rt),
+  body:not(.dark) .feature__pill:not(.rt) { color: #2B2C41; border-color: rgba(43,44,65,.3) !important; background: rgba(210,235,255,.45); }
+  body:not(.dark) .show-page .show-meta .cc-icon { color: #2B2C41; }
+  body:not(.dark) .show-page .show-actions #play-button.show-play,
+  body:not(.dark) .show-page .show-actions #play-button.show-play:hover,
+  body:not(.dark) .show-page .show-actions #play-button.show-play:focus,
+  body:not(.dark) .show-page .show-actions #shuffle-button:not(.active),
+  body:not(.dark) .feature__more {
+    color: #2B2C41 !important; text-shadow: none !important;
+    background: var(--bubble-bg) !important; box-shadow: var(--bubble-shadow) !important;
+  }
+  body:not(.dark) .show-page .season-tabs .season-selector__button { color: rgba(43,44,65,.6) !important; text-shadow: none !important; }
+  body:not(.dark) .show-page .season-tabs .season-selector__button.selected { color: #2B2C41 !important; }
+  body:not(.dark) .season-bubble { background: var(--bubble-bg) !important; box-shadow: var(--bubble-shadow) !important; }
+}

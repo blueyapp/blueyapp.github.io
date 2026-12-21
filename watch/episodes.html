@@ -4269,6 +4269,18 @@
       }
       function _onTextTrackAdd() { setTimeout(_pruneForeignTextTracks, 0); }
 
+      // video.js's HLS engine rebuilds the audio list from the stream's
+      // playlist once it loads. Emby's playlist has one audio track, so
+      // the engine replaced our language list with a single "default"
+      // entry. Whenever a track that isn't one of the episode's Emby
+      // audio streams appears, put our list back.
+      function _onAudioTrackAdd(e) {
+        if (_suppressAudioChange || !_lastAudioStreams || !_lastAudioStreams.length) return;
+        const ours = new Set(_lastAudioStreams.map(s => String(s.Index)));
+        if (e && e.track && ours.has(String(e.track.id))) return;
+        setTimeout(() => populateAudioTracks(_lastAudioStreams, currentAudioStreamIndexUsed), 0);
+      }
+
       function rebindTrackListeners() {
         const at = player.audioTracks();
         const tt = player.textTracks();
@@ -4277,6 +4289,8 @@
         try { at.removeEventListener('change', _onAudioTrackChange); } catch {}
         try { tt.removeEventListener('change', _onTextTrackChange); } catch {}
         try { tt.removeEventListener('addtrack', _onTextTrackAdd); } catch {}
+        try { at.removeEventListener('addtrack', _onAudioTrackAdd); } catch {}
+        try { at.addEventListener('addtrack', _onAudioTrackAdd); } catch {}
         try { at.addEventListener('change', _onAudioTrackChange); } catch {}
         try { tt.addEventListener('change', _onTextTrackChange); } catch {}
         try { tt.addEventListener('addtrack', _onTextTrackAdd); } catch {}

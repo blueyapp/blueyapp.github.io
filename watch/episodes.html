@@ -4,6 +4,19 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Watch Bluey!</title>
+    <!-- PAGE SETTINGS: the only part that differs between the show
+         pages in /watch (episodes, minisodes, tunes, ...). Everything
+         else (logo, picture, description, rating) comes from Emby. -->
+    <script>
+      window.BLUEY_PAGE = {
+        itemId: "11",                 // Emby series id
+        name: "Bluey",                // used for casting, lock screen, share text
+        titlePrefix: "Watch Bluey!",  // browser tab: "<prefix> | S1E1: ..."
+        storage: "bluey_episodes",    // remembers audio/subtitle language per show
+        skipIntro: true,              // show the Skip Intro button
+        type: "series"                // "series" (seasons + episodes) or "movie" (one film)
+      };
+    </script>
 
     <!-- Meta / OpenGraph -->
     <meta name="description" content="Bluey is an inexhaustible six year-old Blue Heeler dog, who loves to play and turns everyday family life into extraordinary adventures, developing her imagination as well as her mental, physical and emotional resilience." />
@@ -1760,8 +1773,438 @@
         .video-js .vjs-big-play-button { width: 64px; height: 64px; }
         .video-js .vjs-big-play-button .bi { width: 28px; height: 28px; }
       }
+      /* =====================================================================
+         Show page redesign: full-width backdrop with a dark wash on the
+         left, info + round Play on top, season tabs and a horizontal row
+         of episode cards below. Rail + nav come from /shell.css.
+         ===================================================================== */
+      body .show-page { position: relative; display: block; padding: 0 0 64px; min-height: 0; isolation: isolate; }
+      body .show-page .show-hero {
+        position: static; top: auto; height: auto;
+        min-height: max(540px, calc(100vh - 270px));
+        display: flex; align-items: center;
+        padding: 110px 56px 28px;
+      }
+      /* the backdrop belongs to the whole top of the page, so the tabs and
+         the first part of the cards sit on it like the hero text does */
+      body .show-page .show-backdrop {
+        position: absolute; top: 0; left: 0; right: 0; bottom: auto;
+        height: max(700px, 100vh); aspect-ratio: auto;
+        background-position: center 18%;
+        z-index: -1;
+      }
+      body .show-page .show-backdrop::after {
+        background:
+          linear-gradient(to top, var(--page-bg) 0%, var(--page-bg) 8%, rgba(43,44,65,0) 34%),
+          linear-gradient(90deg, rgba(43,44,65,.95) 0%, rgba(43,44,65,.8) 30%, rgba(43,44,65,.22) 62%, rgba(43,44,65,0) 82%);
+      }
+      body .show-page .show-hero__content { max-width: 600px; text-shadow: 0 2px 12px rgba(43,44,65,.5); }
+
+      .show-brand { display: flex; align-items: center; gap: 9px; font-size: 21px; color: #D2EBFF; margin-bottom: 18px; }
+      .show-brand img { width: 32px; height: 32px; border-radius: 9px; background: #88CAFC; padding: 2px; object-fit: contain; }
+      .show-brand span { opacity: .75; }
+
+      body .show-page .show-logo { max-width: min(380px, 80%); max-height: clamp(90px, 17vh, 150px); }
+      body .show-page .show-title,
+      body .show-page .show-meta,
+      body .show-page .show-desc { color: #D2EBFF; }
+      body .show-page .show-meta { gap: 10px 22px; margin: 24px 0 20px; font-size: 18px; }
+      .meta-pill {
+        border: 1.5px solid rgba(210,235,255,.85); border-radius: 999px;
+        padding: 3px 12px; font-size: 15px; line-height: 1.3; text-shadow: none;
+      }
+      .meta-pill--rating { border-color: #EDCC6F; color: #EDCC6F; }
+      body .show-page .show-desc {
+        font-size: 18px; line-height: 1.6; opacity: .92;
+        display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden;
+      }
+
+      /* Play: yellow round button with the label beside it */
+      body .show-page .show-actions { gap: 18px; margin-top: 32px; }
+      /* frosted pill holding the yellow round button + label */
+      body .show-page .show-actions #play-button.show-play,
+      body .show-page .show-actions #play-button.show-play:hover,
+      body .show-page .show-actions #play-button.show-play:focus {
+        width: auto; height: auto; padding: 6px 28px 6px 6px; gap: 14px;
+        border-radius: 999px;
+        background: var(--glass-light, rgba(210,235,255,.16));
+        -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+        box-shadow: inset 1.5px 1.5px 0 rgba(210,235,255,.45), inset -1px -1px 0 rgba(210,235,255,.15), 0 8px 24px rgba(43,44,65,.25);
+        color: #D2EBFF; font-size: 22px; text-shadow: 0 1px 6px rgba(43,44,65,.45);
+      }
+      body .show-page .show-actions #play-button.show-play:hover { background: rgba(210,235,255,.28); }
+      body .show-page .show-actions #play-button.show-play:focus-visible { box-shadow: 0 0 0 3px #D2EBFF; }
+      .show-play__dot {
+        display: grid; place-items: center;
+        width: 58px; height: 58px; border-radius: 50%;
+        background: #EDCC6F; color: #2B2C41;
+        box-shadow: 0 4px 12px rgba(43,44,65,.25);
+        transition: transform .15s ease, box-shadow .2s ease;
+      }
+      .show-play__dot svg { margin-left: 3px; }
+      #play-button.show-play:hover .show-play__dot { box-shadow: 0 4px 14px rgba(237,204,111,.45); }
+      #play-button.show-play:active .show-play__dot { transform: scale(.95); }
+      body .show-page .show-actions #shuffle-button {
+        width: 54px; height: 54px;
+        background: rgba(210,235,255,.16); color: #D2EBFF;
+        -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px);
+        box-shadow: inset 0 0 0 1px rgba(210,235,255,.22);
+      }
+      body .show-page .show-actions #shuffle-button:hover,
+      body .show-page .show-actions #shuffle-button:focus-visible { background: rgba(210,235,255,.3); box-shadow: 0 0 0 3px #D2EBFF; }
+      body .show-page .show-actions #shuffle-button.active { background: #EDCC6F; color: #2B2C41; box-shadow: none; }
+
+      /* Season tabs */
+      body .show-page .show-episodes { padding: 0 56px; min-width: 0; }
+      body .show-page .season-dd { display: none !important; }
+      body .show-page .season-tabs {
+        display: flex; flex-direction: row; flex-wrap: nowrap; gap: 36px;
+        width: auto; margin: 0 0 18px;
+        border-bottom: 1px solid rgba(210,235,255,.2);
+        overflow-x: auto; scrollbar-width: none;
+      }
+      body .show-page .season-tabs::-webkit-scrollbar { display: none; }
+      body .show-page .season-tabs .season-selector__button,
+      body .show-page .season-tabs .season-selector__button:hover,
+      body .show-page .season-tabs .season-selector__button:focus {
+        position: relative; flex: none; width: auto;
+        padding: 4px 2px 14px; border-radius: 0;
+        background: transparent; box-shadow: none;
+        font-size: 21px; font-weight: normal;
+        color: rgba(210,235,255,.6);
+      }
+      body .show-page .season-tabs .season-selector__button:hover { color: #D2EBFF; }
+      body .show-page .season-tabs .season-selector__button.selected { color: #D2EBFF; }
+      body .show-page .season-tabs .season-selector__button.selected::after {
+        content: ''; position: absolute; left: 0; right: 0; bottom: -1px;
+        height: 3px; border-radius: 3px; background: #EDCC6F;
+      }
+      body .show-page .season-tabs .season-selector__button:focus-visible { outline: 2px solid #EDCC6F; outline-offset: 2px; }
+      body .show-page .season-tabs .ep-count { display: none; }
+      /* tabs sit on the picture in both themes: light text with a soft shadow */
+      body .show-page .season-tabs .season-selector__button { text-shadow: 0 1px 8px rgba(43,44,65,.75); }
+      body:not(.dark) .show-page .season-tabs .season-selector__button { color: rgba(210,235,255,.75); }
+
+      /* Episode row */
+      .ep-rail { position: relative; margin: 0 -56px; }
+      body .show-page .show-episodes #episodes {
+        display: flex; flex-direction: row; gap: 18px;
+        overflow-x: auto; overflow-y: hidden;
+        padding: 8px 56px 22px;
+        scroll-padding: 0 56px;
+        scroll-snap-type: x proximity;
+        scrollbar-width: none;
+      }
+      body .show-page .show-episodes #episodes::-webkit-scrollbar { display: none; }
+      body .show-page .show-episodes #episodes li,
+      body .show-page .show-episodes #episodes li:hover,
+      body .show-page .show-episodes #episodes li:focus {
+        position: relative; display: block;
+        flex: 0 0 clamp(260px, 23vw, 360px);
+        padding: 0; border-radius: 14px; overflow: hidden;
+        background: #404066;
+        box-shadow: 0 8px 22px rgba(43,44,65,.28), inset 0 0 0 1px rgba(210,235,255,.14);
+        scroll-snap-align: start;
+        transition: transform .2s ease, box-shadow .2s ease;
+      }
+      body .show-page .show-episodes #episodes li:hover,
+      body .show-page .show-episodes #episodes li:focus-visible {
+        transform: translateY(-4px);
+        box-shadow: 0 14px 30px rgba(43,44,65,.38), 0 0 0 2px #EDCC6F;
+        outline: none;
+      }
+      body .show-page .show-episodes #episodes li .ep-thumb {
+        display: block; width: 100%; min-width: 0; height: auto;
+        aspect-ratio: 16 / 9; object-fit: cover; border-radius: 0;
+      }
+      body .show-page .show-episodes #episodes li .ep-info {
+        position: absolute; left: 0; right: 0; bottom: 0;
+        padding: 10px 14px 11px;
+        background: var(--glass-dark);
+        -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+        border-top: 1px solid rgba(210,235,255,.14);
+      }
+      body .show-page .show-episodes #episodes li .ep-info h2 {
+        margin: 0 0 4px; font-size: 19px; line-height: 1.25; color: #D2EBFF;
+        white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+        text-shadow: 0 1px 6px rgba(43,44,65,.6);
+      }
+      body .show-page .show-episodes #episodes li .ep-meta { margin: 0; gap: 6px 10px; font-size: 13px; color: rgba(210,235,255,.85); }
+      body .show-page .show-episodes #episodes li .ep-meta .meta-dot { display: none; }
+      body .show-page .show-episodes #episodes li .ep-info p {
+        display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden;
+        max-height: 0; opacity: 0; margin: 0;
+        font-size: 13px; line-height: 1.4; color: #D2EBFF;
+        transition: max-height .25s ease, opacity .2s ease, margin .25s ease;
+      }
+      body .show-page .show-episodes #episodes li:hover .ep-info p,
+      body .show-page .show-episodes #episodes li:focus-visible .ep-info p {
+        max-height: 4.3em; opacity: 1; margin-top: 6px;
+      }
+      /* now playing: yellow bar along the bottom */
+      body .show-page .show-episodes #episodes li.selected { box-shadow: 0 8px 22px rgba(43,44,65,.28), 0 0 0 2px #EDCC6F; }
+      body .show-page .show-episodes #episodes li.selected::after {
+        content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: #EDCC6F;
+      }
+
+      .ep-arrow {
+        position: absolute; top: 8px; bottom: 22px; z-index: 3; width: 64px;
+        display: grid; place-items: center;
+        border: 0; padding: 0; cursor: pointer; color: #D2EBFF;
+        background: linear-gradient(90deg, var(--page-bg) 10%, transparent);
+      }
+      .ep-arrow[hidden] { display: none; }
+      .ep-arrow--prev { left: 0; }
+      .ep-arrow--next { right: 0; background: linear-gradient(270deg, var(--page-bg) 10%, transparent); }
+      .ep-arrow svg {
+        width: 44px; height: 44px; padding: 10px; border-radius: 50%;
+        background: rgba(43,44,65,.75); fill: none; stroke: currentColor;
+        stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round;
+        box-shadow: 0 4px 14px rgba(43,44,65,.35);
+        transition: transform .15s ease, background .2s ease;
+      }
+      .ep-arrow:hover svg, .ep-arrow:focus-visible svg { background: #404066; transform: scale(1.08); }
+      .ep-arrow:focus-visible { outline: none; }
+      @media (hover: none) { .ep-arrow { display: none !important; } }
+
+      @media (max-width: 900px) {
+        body .show-page { padding: 0 0 40px; }
+        body .show-page .show-hero { min-height: 0; align-items: flex-end; padding: 120px 18px 22px; }
+        body .show-page .show-backdrop { height: 78vh; min-height: 460px; background-position: 70% top; }
+        body .show-page .show-backdrop::after {
+          background:
+            linear-gradient(to top, var(--page-bg) 0%, rgba(43,44,65,.82) 30%, rgba(43,44,65,.2) 70%, rgba(43,44,65,.35) 100%);
+        }
+        body:not(.dark) .show-page .show-backdrop::after {
+          background:
+            linear-gradient(to top, var(--page-bg) 0%, rgba(43,44,65,.82) 34%, rgba(43,44,65,.2) 72%, rgba(43,44,65,.35) 100%);
+        }
+        .show-brand { font-size: 16px; margin-bottom: 12px; }
+        .show-brand img { width: 26px; height: 26px; }
+        body .show-page .show-logo { max-height: 90px; max-width: 240px; }
+        body .show-page .show-meta { font-size: 15px; gap: 8px 14px; margin: 16px 0 12px; }
+        .meta-pill { font-size: 13px; padding: 2px 10px; }
+        body .show-page .show-desc { font-size: 15px; -webkit-line-clamp: 3; }
+        body .show-page .show-actions { margin-top: 20px; gap: 14px; }
+        body .show-page .show-actions #play-button.show-play { font-size: 18px; gap: 12px; padding: 5px 22px 5px 5px; }
+        .show-play__dot { width: 48px; height: 48px; }
+        body .show-page .show-actions #shuffle-button { width: 48px; height: 48px; }
+        body .show-page .show-episodes { padding: 0 16px; }
+        body .show-page .season-tabs { gap: 26px; }
+        body .show-page .season-tabs .season-selector__button { font-size: 18px; }
+        .ep-rail { margin: 0 -16px; }
+        body .show-page .show-episodes #episodes { gap: 12px; padding: 6px 16px 18px; scroll-padding: 0 16px; }
+        body .show-page .show-episodes #episodes li,
+        body .show-page .show-episodes #episodes li:hover,
+        body .show-page .show-episodes #episodes li:focus { flex-basis: min(76vw, 320px); }
+        body .show-page .show-episodes #episodes li .ep-info h2 { font-size: 16px; }
+      }
+
+      /* ===== Player: frosted glass =====
+         The page shows through a heavy frost behind the player; the
+         info panel is a liquid-glass pane; the control bar's backing is
+         frost that fades out upward (no hard edge). */
+      .player-overlay {
+        background: rgba(43,44,65,.42) !important;
+        -webkit-backdrop-filter: blur(26px) saturate(160%) !important; backdrop-filter: blur(26px) saturate(160%) !important;
+      }
+      .player-inner, body.dark .player-inner {
+        background: linear-gradient(160deg, rgba(64,64,102,.55) 0%, rgba(43,44,65,.42) 45%, rgba(43,44,65,.5) 100%) !important;
+        box-shadow:
+          inset 1.5px 1.5px 0 rgba(210,235,255,.4),
+          inset -1px -1px 0 rgba(210,235,255,.12),
+          inset 0 0 24px rgba(210,235,255,.06),
+          0 24px 70px rgba(43,44,65,.45) !important;
+      }
+      .player-overlay .player-container { background: #2B2C41; }
+      .player-info .info-thumb { box-shadow: 0 8px 24px rgba(43,44,65,.35), inset 0 0 0 1px rgba(210,235,255,.15); }
+      .player-info .info-share, body.dark .player-info .info-share {
+        background: rgba(210,235,255,.14) !important; color: #D2EBFF !important;
+        -webkit-backdrop-filter: var(--glass-blur); backdrop-filter: var(--glass-blur);
+        box-shadow: inset 1px 1px 0 rgba(210,235,255,.35);
+      }
+      .player-info .info-share:hover, body.dark .player-info .info-share:hover { background: rgba(210,235,255,.26) !important; }
+
+      .player-overlay .video-js .vjs-control-bar {
+        background: transparent !important;
+        isolation: isolate;
+      }
+      .player-overlay .video-js .vjs-control-bar::after {
+        content: ''; position: absolute; inset: 0; z-index: -1; pointer-events: none;
+        background: linear-gradient(to top, rgba(43,44,65,.6) 0%, rgba(43,44,65,.35) 60%, rgba(43,44,65,0) 100%);
+        -webkit-backdrop-filter: blur(16px) saturate(150%); backdrop-filter: blur(16px) saturate(150%);
+        -webkit-mask-image: linear-gradient(to top, #000 55%, transparent 100%);
+                mask-image: linear-gradient(to top, #000 55%, transparent 100%);
+      }
+      .player-overlay.pip .video-js .vjs-control-bar::after { content: none; }
+      .bluey-tracks-panel { border-radius: 16px; }
+      /* Play: plain icon + label centred in the frosted pill (no yellow circle) */
+      body .show-page .show-actions #play-button.show-play,
+      body .show-page .show-actions #play-button.show-play:hover,
+      body .show-page .show-actions #play-button.show-play:focus {
+        height: 58px; padding: 0 30px 0 22px; gap: 10px;
+        display: inline-flex; align-items: center; justify-content: center;
+        line-height: 1;
+      }
+      body .show-page .show-actions #play-button.show-play .show-play__dot,
+      body .show-page .show-actions #play-button.show-play:hover .show-play__dot {
+        width: 24px; height: 24px; background: transparent; box-shadow: none; color: inherit;
+      }
+      body .show-page .show-actions #play-button.show-play .show-play__dot svg { margin-left: 0; display: block; }
+      @media (max-width: 900px) {
+        body .show-page .show-actions #play-button.show-play { height: 48px; padding: 0 23px 0 16px; }
+        body .show-page .show-actions #play-button.show-play .show-play__dot { width: 20px; height: 20px; }
+        body .show-page .show-actions #play-button.show-play .show-play__dot svg { width: 20px; height: 20px; }
+      }
+      /* smaller screens: hover/focus keep the small size (the desktop
+         hover rules used to win and made Play and the tabs grow) */
+      @media (max-width: 900px) {
+        body .show-page .show-actions #play-button.show-play,
+        body .show-page .show-actions #play-button.show-play:hover,
+        body .show-page .show-actions #play-button.show-play:focus {
+          height: 48px; padding: 0 23px 0 16px; font-size: 18px; gap: 10px;
+        }
+        body .show-page .season-tabs .season-selector__button,
+        body .show-page .season-tabs .season-selector__button:hover,
+        body .show-page .season-tabs .season-selector__button:focus { font-size: 18px; }
+      }
+      /* Play icon scales with the label and never changes size on hover */
+      body .show-page .show-actions #play-button.show-play .show-play__dot,
+      body .show-page .show-actions #play-button.show-play:hover .show-play__dot,
+      body .show-page .show-actions #play-button.show-play:focus .show-play__dot {
+        width: 1.1em !important; height: 1.1em !important; transform: none !important;
+      }
+      body .show-page .show-actions #play-button.show-play .show-play__dot svg { width: 100% !important; height: 100% !important; }
+      /* Season tabs: one glass bubble that slides to the selected season */
+      body .show-page .season-tabs { position: relative; }
+      body .show-page .season-tabs .season-selector__button { position: relative; z-index: 1; transition: color .25s ease; }
+      body .show-page .season-tabs .season-selector__button.selected {
+        background: transparent !important; box-shadow: none !important;
+        -webkit-backdrop-filter: none !important; backdrop-filter: none !important;
+      }
+      .season-bubble {
+        position: absolute; z-index: 0; top: 0; left: 0; width: 0; height: 0;
+        border-radius: 999px; pointer-events: none; opacity: 0;
+        background: linear-gradient(180deg, rgba(210,235,255,.3) 0%, rgba(210,235,255,.22) 100%);
+        box-shadow: inset 1.5px 1.5px 0 rgba(210,235,255,.5), inset -1px -1px 0 rgba(210,235,255,.14), 0 1px 6px rgba(43,44,65,.12);
+        -webkit-backdrop-filter: blur(18px) saturate(160%); backdrop-filter: blur(18px) saturate(160%);
+      }
+      .season-bubble.is-ready {
+        opacity: 1;
+        transition: transform .38s cubic-bezier(.3,1.25,.5,1), width .38s cubic-bezier(.3,1.25,.5,1), height .2s ease;
+      }
+      @media (prefers-reduced-motion: reduce) { .season-bubble.is-ready { transition: none; } }
+      /* ===== Player: glass bubble on the highlighted button ===== */
+      .player-overlay .video-js .vjs-control-bar .vjs-button,
+      .video-js .bluey-bar-btn,
+      .bluey-topright .vjs-button {
+        transition: background .2s ease, box-shadow .2s ease, color .2s ease, transform .15s ease;
+      }
+      .player-overlay .video-js .vjs-control-bar .vjs-button:hover,
+      .player-overlay .video-js .vjs-control-bar .vjs-button:focus-visible,
+      .video-js .bluey-bar-btn:hover,
+      .video-js .bluey-bar-btn:focus-visible,
+      .bluey-topright .vjs-button:hover,
+      .bluey-topright .vjs-button:focus-visible {
+        opacity: 1;
+        background: var(--bubble-bg-dark, rgba(210,235,255,.18)) !important;
+        box-shadow: var(--bubble-shadow-dark, inset 1.5px 1.5px 0 rgba(210,235,255,.5)) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
+        outline: none !important;
+      }
+      .player-overlay .video-js .vjs-control-bar .vjs-button:focus-visible,
+      .video-js .bluey-bar-btn:focus-visible { color: #EDCC6F; }
+
+      /* no volume control in the player (use the device's volume) */
+      .player-overlay .video-js .vjs-volume-panel,
+      .player-overlay .video-js .vjs-volume-panel:not(.vjs-hidden),
+      .player-overlay .video-js .vjs-mute-control { display: none !important; }
+
+      /* Download / Share: glass bubbles */
+      .player-info .info-download, body.dark .player-info .info-download,
+      .player-info .info-share, body.dark .player-info .info-share {
+        border-radius: 999px !important;
+        background: var(--bubble-bg-dark, rgba(210,235,255,.18)) !important;
+        box-shadow: var(--bubble-shadow-dark, inset 1.5px 1.5px 0 rgba(210,235,255,.5)) !important;
+        -webkit-backdrop-filter: blur(12px) saturate(160%); backdrop-filter: blur(12px) saturate(160%);
+        transition: background .2s ease, transform .15s ease;
+      }
+      .player-info .info-download, body.dark .player-info .info-download { color: #EDCC6F !important; }
+      .player-info .info-share, body.dark .player-info .info-share { color: #D2EBFF !important; }
+      .player-info .info-download:hover, body.dark .player-info .info-download:hover,
+      .player-info .info-share:hover, body.dark .player-info .info-share:hover {
+        background: linear-gradient(160deg, rgba(210,235,255,.36) 0%, rgba(210,235,255,.16) 55%, rgba(210,235,255,.24) 100%) !important;
+      }
+      .player-info .info-download:active, .player-info .info-share:active { transform: scale(.97); }
+      /* ===== Bubbles: close / expand, mini-player play, big play,
+         Skip Intro and Up Next ===== */
+      .player-overlay .close-player, .player-overlay .pip-expand,
+      .player-overlay.pip .close-player, .player-overlay.pip .pip-expand,
+      .player-overlay.pip .video-js .vjs-control-bar > .vjs-play-control,
+      .player-overlay .video-js .vjs-big-play-button,
+      .video-js .vjs-skip-intro-overlay, body.dark .video-js .vjs-skip-intro-overlay,
+      .video-js .vjs-upnext-overlay, body.dark .video-js .vjs-upnext-overlay {
+        background: var(--bubble-bg-dark, rgba(210,235,255,.18)) !important;
+        box-shadow: var(--bubble-shadow-dark, inset 1.5px 1.5px 0 rgba(210,235,255,.5)) !important;
+        -webkit-backdrop-filter: blur(14px) saturate(160%) !important; backdrop-filter: blur(14px) saturate(160%) !important;
+        border: 0 !important;
+        color: #D2EBFF !important;
+      }
+      /* over a bright picture the glass needs a little navy body to stay readable */
+      .player-overlay.pip .video-js .vjs-control-bar > .vjs-play-control,
+      .player-overlay.pip .close-player, .player-overlay.pip .pip-expand,
+      .player-overlay .video-js .vjs-big-play-button,
+      .video-js .vjs-skip-intro-overlay, body.dark .video-js .vjs-skip-intro-overlay,
+      .video-js .vjs-upnext-overlay, body.dark .video-js .vjs-upnext-overlay {
+        background:
+          linear-gradient(160deg, rgba(210,235,255,.22) 0%, rgba(210,235,255,.06) 55%, rgba(210,235,255,.12) 100%),
+          rgba(43,44,65,.42) !important;
+      }
+      .player-overlay .close-player:hover, .player-overlay .pip-expand:hover,
+      .player-overlay.pip .video-js .vjs-control-bar > .vjs-play-control:hover,
+      .player-overlay .video-js .vjs-big-play-button:hover,
+      .video-js .vjs-skip-intro-overlay:hover, .video-js .vjs-skip-intro-overlay:focus-visible,
+      body.dark .video-js .vjs-skip-intro-overlay:hover {
+        background:
+          linear-gradient(160deg, rgba(210,235,255,.36) 0%, rgba(210,235,255,.14) 55%, rgba(210,235,255,.22) 100%),
+          rgba(43,44,65,.4) !important;
+        color: #EDCC6F !important;
+        outline: none;
+      }
+      .video-js .vjs-upnext-btn, body.dark .video-js .vjs-upnext-btn {
+        background: var(--bubble-bg-dark, rgba(210,235,255,.18)) !important;
+        box-shadow: var(--bubble-shadow-dark, inset 1.5px 1.5px 0 rgba(210,235,255,.5)) !important;
+        color: #EDCC6F !important;
+      }
+      .video-js .vjs-upnext-btn:hover, .video-js .vjs-upnext-btn:focus { filter: none; background: rgba(210,235,255,.32) !important; }
+      /* ===== Phones and portrait tablets: player fills the whole screen,
+         video on top, info below, no floating card ===== */
+      @media (max-width: 900px), (orientation: portrait) and (max-width: 1200px) {
+        .player-overlay:not(.pip) { padding: 0 !important; }
+        .player-overlay:not(.pip) .player-inner, body.dark .player-overlay:not(.pip) .player-inner {
+          flex-direction: column;
+          width: 100%; max-width: none;
+          height: 100vh; height: 100dvh; max-height: none;
+          border-radius: 0;
+          box-shadow: none !important;
+        }
+        .player-overlay:not(.pip) .player-container { flex: none; width: 100%; min-height: 0; }
+        .player-overlay:not(.pip) .video-js { width: 100% !important; height: auto !important; aspect-ratio: 16 / 9; position: relative; }
+        .player-overlay:not(.pip) .player-info {
+          width: 100% !important; min-width: 0 !important; flex: 1 1 auto;
+          overflow-y: auto;
+          padding: 20px 20px calc(24px + env(safe-area-inset-bottom)) !important;
+        }
+        .player-overlay:not(.pip) .close-player { top: calc(10px + env(safe-area-inset-top)); right: 12px; }
+      }
+      html.no-skip-intro .vjs-skip-intro-overlay { display: none !important; }
+      html.is-movie .show-episodes,
+      html.is-movie #shuffle-button { display: none !important; }
+      html.is-movie body .show-page .show-hero { min-height: max(560px, calc(100vh - 40px)); }
     </style>
-  </head>
+    <link rel="stylesheet" href="/shell.css">
+  <script src="/shell.js" defer></script>
+</head>
   <body>
     <!-- Top Navigation -->
     <nav class="top-nav">
@@ -1835,10 +2278,10 @@
           <div class="show-actions">
             <!-- Plays S1E1, or a random episode while shuffle is on. -->
             <button id="play-button" class="show-play" onclick="playFromStart()" title="Play">
-              <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                <polygon points="6,4 20,12 6,20" />
-              </svg>
-              <span id="playLabel">Play</span>
+              <span class="show-play__dot" aria-hidden="true">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5.2v13.6a1 1 0 0 0 1.52.85l11-6.8a1 1 0 0 0 0-1.7l-11-6.8A1 1 0 0 0 8 5.2z"/></svg>
+              </span>
+              <span id="playLabel">Play S1 E1</span>
             </button>
             <button id="shuffle-button" class="show-round" onclick="toggleShuffleMode()" title="Shuffle" aria-label="Shuffle" aria-pressed="false">
               <svg id="shuffle-icon" width="22" height="22" viewBox="0 0 24 24" fill="none" aria-hidden="true">
@@ -1865,8 +2308,16 @@
         </div>
         <!-- The season buttons still drive all the season logic; they
              are hidden and the dropdown above clicks them. -->
-        <div class="season-list" id="seasons" hidden></div>
-        <ul id="episodes"></ul>
+        <div class="season-list season-tabs" id="seasons" role="tablist" aria-label="Seasons"></div>
+        <div class="ep-rail">
+          <button type="button" class="ep-arrow ep-arrow--prev" id="epPrev" aria-label="Previous episodes" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg>
+          </button>
+          <ul id="episodes"></ul>
+          <button type="button" class="ep-arrow ep-arrow--next" id="epNext" aria-label="More episodes" hidden>
+            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg>
+          </button>
+        </div>
       </section>
     </main>
 
@@ -2079,12 +2530,13 @@
       // Global config
       const serverUrl = "https://blueynet.org:443";
       const apiKey = "6b2548952ea2439ea800b8cd3f1072d1";
-      const itemId = "11";
+      const PAGE = window.BLUEY_PAGE;
+      const itemId = PAGE.itemId;
       // Storage keys — both hold ISO language codes (e.g. 'eng',
       // 'msa', 'ara'). Sub key may also be 'off' meaning "user
       // explicitly turned subtitles off".
-      const AUDIO_LANG_STORAGE_KEY = "bluey_episodes_audio_lang";
-      const SUB_LANG_STORAGE_KEY   = "bluey_episodes_sub_lang";
+      const AUDIO_LANG_STORAGE_KEY = `${PAGE.storage}_audio_lang`;
+      const SUB_LANG_STORAGE_KEY   = `${PAGE.storage}_sub_lang`;
 
       let preferredAudioLang = 'eng';
       let preferredSubLang   = 'off';
@@ -2120,7 +2572,7 @@
       window.__castMP4 = '';
       window.__castHLS = '';
       window.__castDurationSec = null;
-      window.__castSeriesTitle = 'Bluey';
+      window.__castSeriesTitle = PAGE.name;
       window.__castSeason = null;
       window.__castEpisode = null;
       window.__castEpisodeTitle = '';
@@ -2215,7 +2667,7 @@
             try {
               md = new chrome.cast.media.TvShowMediaMetadata();
               md.metadataType = chrome.cast.media.MetadataType.TV_SHOW;
-              md.seriesTitle = window.__castSeriesTitle || 'Bluey';
+              md.seriesTitle = window.__castSeriesTitle || PAGE.name;
               if (window.__castSeason != null)   md.season  = Number(window.__castSeason);
               if (window.__castEpisode != null)  md.episode = Number(window.__castEpisode);
               md.episodeTitle =
@@ -2226,7 +2678,7 @@
               md = new chrome.cast.media.GenericMediaMetadata();
               md.metadataType = chrome.cast.media.MetadataType.GENERIC;
             }
-            md.title    = window.__castTitle    || document.title || 'Bluey';
+            md.title    = window.__castTitle    || document.title || PAGE.name;
             md.subtitle = window.__castSubtitle || '';
             if (window.__castPoster) {
               try { md.images = [new chrome.cast.Image(window.__castPoster)]; }
@@ -2353,16 +2805,35 @@
           if (typeof __overrideDurationSec === 'number' &&
               !isNaN(__overrideDurationSec) &&
               __overrideDurationSec > 0) {
-            return __overrideDurationSec;
+            // never below the time already played (the last stream
+            // piece can run a second or two past its nominal 6 s)
+            return Math.max(__overrideDurationSec, player.currentTime() || 0);
           }
         }
         return _origDuration(...args);
       };
 
+      // Emby's runtime counts a few seconds of leftover audio past the
+      // last picture (the tail that trimTrailingSegment drops). The
+      // stream is cut into 6 s pieces and the picture ends where the
+      // last piece starts, so when the leftover is under TAIL_DROP_SEC
+      // the real end is the last whole 6 s mark (420.86 s -> 420 s =
+      // 7:00, not 7:03). Same rule as the trim, so the clock and the
+      // stream always agree; it also fixes the clock on iPhone, where
+      // the page can't trim the stream itself.
+      const HLS_SEGMENT_SEC = 6;
+      let __embyRuntimeSec = null;
+      function playableEnd(exact) {
+        const lastStart = Math.floor(exact / HLS_SEGMENT_SEC) * HLS_SEGMENT_SEC;
+        const tail = exact - lastStart;
+        return (lastStart > 0 && tail > 0 && tail < TAIL_DROP_SEC) ? lastStart : exact;
+      }
       function setDurationOverrideFromTicks(ticks) {
         if (typeof ticks === 'number' && ticks > 0) {
-          __overrideDurationSec = ticks / 10000000;
+          __embyRuntimeSec = ticks / 10000000;
+          __overrideDurationSec = playableEnd(__embyRuntimeSec);
         } else {
+          __embyRuntimeSec = null;
           __overrideDurationSec = null;
         }
         // Published for the Chromecast load request: the remux MP4
@@ -2372,7 +2843,7 @@
         // seek bar. Both playEpisode and playNextPrepared call this
         // before src(), so the value is always current when
         // modifyLoadRequestFn reads it.
-        window.__castDurationSec = __overrideDurationSec;
+        window.__castDurationSec = __embyRuntimeSec;
         // Nudge video.js so the duration display + seek bar pick up
         // the new value without waiting for the next tech tick.
         try { player.trigger('durationchange'); } catch {}
@@ -2405,7 +2876,7 @@
         const label = document.createElement('span');
         label.className = 'rb-label'; label.textContent = 'Rated';
         const val = document.createElement('span');
-        val.className = 'rating-badge'; val.textContent = r;
+        const ri = ratingInfo(r); val.className = 'rating-badge' + ri.cls; val.textContent = ri.text;
         el.append(label, val);
       }
       function hideRatingBadge() {
@@ -2847,7 +3318,12 @@
                 if (!slow) { nextPrefetchStarted = true; prepareNextEpisodePreview(); }
               } catch {}
             }
-            if (remaining <= this.showAt && remaining > 0 && !player.paused()){
+            // only when a DIFFERENT next episode is actually ready (none on
+            // the last episode, on a film, or while it's still loading)
+            const cur = episodes && episodes[currentEpisodeIndex];
+            const hasNext = !!(nextPrepared && nextPrepared.episode &&
+              (!cur || nextPrepared.episode.Id !== cur.Id));
+            if (hasNext && remaining <= this.showAt && remaining > 0 && !player.paused()){
               if (!this._visible) this.show();
               this.count.textContent = String(Math.ceil(remaining));
             } else {
@@ -2865,10 +3341,10 @@
         }
         createEl(){ return videojs.dom.createEl('div', { className: 'vjs-upnext-overlay' }); }
         setNext(data){
-          if (!data) { this.hide(); return; }
-          this.thumb.src = data.poster;
+          if (!data || !data.episode) { this.hide(); return; }
+          this.thumb.src = embyImageUrl(data.episode, 480);   // small copy, loads in time
           const s = data.episode.ParentIndexNumber, e = data.episode.IndexNumber;
-          this.title.textContent = `S${s}E${e}: ${data.episode.Name}`;
+          this.title.textContent = epLabel(data.episode);
         }
         show(){ this._visible = true; this.el().style.display = 'flex'; }
         hide(){ this._visible = false; this.el().style.display = 'none'; }
@@ -2963,8 +3439,8 @@
         renderEpisodes(episodes);
         suppressEndedOnce = !!fromEnded ? false : true;
         if (nextPrepared.hls){
-          window.__castTitle = `S${nextPrepared.episode.ParentIndexNumber}E${nextPrepared.episode.IndexNumber}: ${nextPrepared.episode.Name}`;
-          window.__castSubtitle = `Bluey | Season ${nextPrepared.episode.ParentIndexNumber}`;
+          window.__castTitle = epLabel(nextPrepared.episode);
+          window.__castSubtitle = `${PAGE.name} | Season ${nextPrepared.episode.ParentIndexNumber}`;
           window.__castPoster = nextPrepared.poster;
           // Same strategy as playEpisode: static MP4 for default
           // audio, TS-segment cast HLS for any other selection.
@@ -3035,9 +3511,9 @@
           // Apply saved sub preference — exactly one track showing
           // (the helper suppresses the change handler itself).
           applySubtitleSelection(nextPrepared.subPickCode || 'off');
-          const niceTitle = `S${nextPrepared.episode.ParentIndexNumber}E${nextPrepared.episode.IndexNumber}: ${nextPrepared.episode.Name}`;
+          const niceTitle = epLabel(nextPrepared.episode);
           setPlayerTitle(niceTitle);
-          document.title = `Watch Bluey! | ${niceTitle}`;
+          document.title = IS_MOVIE ? PAGE.titlePrefix : `${PAGE.titlePrefix} | ${niceTitle}`;
           // Update info panel
           const ep = nextPrepared.episode;
           const runtime = ep.RunTimeTicks ? Math.round(ep.RunTimeTicks / 600000000) : 7;
@@ -3134,6 +3610,7 @@
       }
       videojs.registerComponent('SkipIntroOverlay', SkipIntroOverlay);
       const skipOverlay = player.addChild('SkipIntroOverlay', { introAt: SKIP_INTRO_SECONDS, showFrom: 0.5, autoHideAfter: 8 });
+      if (!PAGE.skipIntro) document.documentElement.classList.add('no-skip-intro');
 
       // Persist captions
       player.on('texttrackchange', () => {
@@ -3330,17 +3807,29 @@
         const savedSub = localStorage.getItem(SUB_LANG_STORAGE_KEY);
         if (savedSub) preferredSubLang = savedSub;
 
-        loadShowInfo();
-        fetchSeasons();
+        if (IS_MOVIE) {
+          // one film: no seasons or episode row; the film itself is the
+          // only "episode" so the player code works unchanged
+          document.documentElement.classList.add('is-movie');
+          document.getElementById('playLabel').textContent = 'Play';
+          loadShowInfo().then(() => {
+            if (!showInfo) return;
+            episodes = [showInfo]; allEpisodes = [showInfo];
+            if (location.hash === '#play') { history.replaceState(null, '', location.pathname + location.search); playFromStart(); }
+          });
+        } else {
+          loadShowInfo();
+          fetchSeasons();
+        }
       });
 
       // MediaSession
       function wireMediaSession(episode) {
         if (!('mediaSession' in navigator)) return;
         navigator.mediaSession.metadata = new MediaMetadata({
-          title: `S${episode.ParentIndexNumber}E${episode.IndexNumber}: ${episode.Name}`,
-          artist: 'Bluey',
-          album: `Season ${episode.ParentIndexNumber}`,
+          title: epLabel(episode),
+          artist: PAGE.name,
+          album: IS_MOVIE ? PAGE.name : `Season ${episode.ParentIndexNumber}`,
           artwork: [{ src: embyImageUrl(episode, 512), sizes: '512x288', type: 'image/jpeg' }]
         });
         navigator.mediaSession.setActionHandler('previoustrack', () => jumpPrev());
@@ -3477,6 +3966,9 @@
       // tag makes the URL change only when the artwork changes, so
       // browsers can cache it across visits.
       function embyImageUrl(item, maxWidth) {
+        if (IS_MOVIE && item && item.ImageTags && item.ImageTags.Thumb) {
+          return `${serverUrl}/emby/Items/${item.Id}/Images/Thumb?maxWidth=${maxWidth}&quality=90&tag=${item.ImageTags.Thumb}&api_key=${apiKey}`;
+        }
         const tag = item && item.ImageTags && item.ImageTags.Primary;
         return `${serverUrl}/emby/Items/${item.Id}/Images/Primary` +
                `?maxWidth=${maxWidth}&quality=90` +
@@ -3501,9 +3993,31 @@
         '<line x1="6" y1="13" x2="14" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>' +
         '<line x1="17" y1="13" x2="22" y2="13" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>';
 
+      // Australian classification marks: "AU-G" -> text "G", class "rt rt-g"
+      // (colours in /shell.css). Non-Australian ratings keep the plain badge.
+      function ratingInfo(raw) {
+        const t = String(raw || '').trim();
+        const code = t.replace(/^AU[-\s]?/i, '').toUpperCase().replace(/\s+/g, '');
+        const key = { G: 'g', PG: 'pg', M: 'm', MA15: 'ma', 'MA15+': 'ma', R18: 'r', 'R18+': 'r', X18: 'x', 'X18+': 'x', CTC: 'ctc' }[code];
+        if (!key) return { text: t, cls: '' };
+        return { text: code.replace(/^(MA15|R18|X18)$/, '$1+'), cls: ' rt rt-' + key };
+      }
       function showRating() { return (showInfo && (showInfo.OfficialRating || showInfo.CustomRating)) || ''; }
       function pad2(n) { return String(n ?? '').padStart(2, '0'); }
       function epCode(ep) { return `S${pad2(ep.ParentIndexNumber)}:E${pad2(ep.IndexNumber)}`; }
+      const IS_MOVIE = PAGE.type === 'movie';
+      // "S1E1: Name" for episodes, just the name for a film
+      function epLabel(ep) {
+        if (!ep) return '';
+        return (ep.ParentIndexNumber != null && ep.IndexNumber != null)
+          ? `S${ep.ParentIndexNumber}E${ep.IndexNumber}: ${ep.Name}` : (ep.Name || '');
+      }
+      // "45 min" / "1h 12m"
+      function runtimeText(ticks) {
+        const m = ticks ? Math.round(ticks / 600000000) : 0;
+        if (!m) return '';
+        return m < 60 ? `${m} min` : `${Math.floor(m / 60)}h ${m % 60 ? (m % 60) + 'm' : ''}`.trim();
+      }
       function epHasSubs(ep) { return !!(episodesWithSubs && ep && episodesWithSubs.has(ep.Id)); }
 
       // Builds "text · text · [CC] [AU-G]" into `el` with DOM nodes
@@ -3516,7 +4030,7 @@
         });
         if (withSubs) el.insertAdjacentHTML('beforeend', CC_ICON);
         if (rating) {
-          const r = document.createElement('span'); r.className = 'rating-badge'; r.textContent = rating;
+          const ri = ratingInfo(rating); const r = document.createElement('span'); r.className = 'rating-badge' + ri.cls; r.textContent = ri.text;
           el.appendChild(r);
         }
       }
@@ -3530,7 +4044,7 @@
       // Logo image if Emby has one, otherwise the plain title text.
       function applyLogo(img, textEl, maxWidth) {
         const url = showLogoUrl(maxWidth);
-        const name = (showInfo && showInfo.Name) || 'Bluey';
+        const name = (showInfo && showInfo.Name) || PAGE.name;
         textEl.textContent = name;
         if (!url) { img.hidden = true; textEl.hidden = false; return; }
         img.alt = name;
@@ -3543,17 +4057,69 @@
         const meta = document.getElementById('showMeta');
         if (!meta || !showInfo) return;
         const seasons = (seasonsList && seasonsList.length) || showInfo.ChildCount || 0;
-        fillMeta(meta, [
-          (showInfo.Genres || []).join(' & '),
-          showInfo.ProductionYear ? String(showInfo.ProductionYear) : '',
-          seasons ? `${seasons} Season${seasons === 1 ? '' : 's'}` : '',
-        ], !!(episodesWithSubs && episodesWithSubs.size), showRating());
+        meta.textContent = '';
+        const add = (text, cls) => { const el = document.createElement('span'); el.textContent = text; if (cls) el.className = cls; meta.appendChild(el); };
+        if (showInfo.ProductionYear) add(String(showInfo.ProductionYear));
+        if (IS_MOVIE) { if (showInfo.RunTimeTicks) add(runtimeText(showInfo.RunTimeTicks)); }
+        else if (seasons) add(`${seasons} Season${seasons === 1 ? '' : 's'}`);
+        (showInfo.Genres || []).forEach(g => add(g, 'meta-pill'));
+        if (showRating()) { const ri = ratingInfo(showRating()); add(ri.text, 'meta-pill meta-pill--rating' + ri.cls); }
+        if (episodesWithSubs && episodesWithSubs.size) meta.insertAdjacentHTML('beforeend', CC_ICON);
       }
+
+      // Sliding season bubble: follows whichever season button has
+      // .selected (however it got selected: click, keyboard, auto-advance).
+      document.addEventListener('DOMContentLoaded', () => {
+        const tabs = document.getElementById('seasons');
+        if (!tabs) return;
+        const bubble = document.createElement('div');
+        bubble.className = 'season-bubble';
+        bubble.setAttribute('aria-hidden', 'true');
+        tabs.prepend(bubble);
+        let frame = 0;
+        function place() {
+          cancelAnimationFrame(frame);
+          frame = requestAnimationFrame(() => {
+            const sel = tabs.querySelector('.season-selector__button.selected');
+            if (!sel || !sel.offsetWidth) return;
+            bubble.style.width = sel.offsetWidth + 'px';
+            bubble.style.height = sel.offsetHeight + 'px';
+            bubble.style.transform = `translate(${sel.offsetLeft}px, ${sel.offsetTop}px)`;
+            if (!bubble.classList.contains('is-ready')) {
+              // first placement without animating, then turn the slide on
+              requestAnimationFrame(() => bubble.classList.add('is-ready'));
+            }
+          });
+        }
+        new MutationObserver(place).observe(tabs, { subtree: true, childList: true, attributes: true, attributeFilter: ['class'] });
+        window.addEventListener('resize', place);
+        if (document.fonts && document.fonts.ready) document.fonts.ready.then(place);
+        place();
+      });
+
+      // Episode row arrows (desktop): page the row left/right and hide
+      // an arrow when there's nothing more on that side.
+      function updateEpArrows() {
+        const row = document.getElementById('episodes');
+        const prev = document.getElementById('epPrev'), next = document.getElementById('epNext');
+        if (!row || !prev || !next) return;
+        const max = row.scrollWidth - row.clientWidth - 2;
+        prev.hidden = row.scrollLeft <= 2;
+        next.hidden = row.scrollLeft >= max;
+      }
+      document.addEventListener('DOMContentLoaded', () => {
+        const row = document.getElementById('episodes');
+        const page = dir => row.scrollBy({ left: dir * Math.max(240, row.clientWidth * 0.8), behavior: 'smooth' });
+        document.getElementById('epPrev').addEventListener('click', () => page(-1));
+        document.getElementById('epNext').addEventListener('click', () => page(1));
+        row.addEventListener('scroll', updateEpArrows, { passive: true });
+        window.addEventListener('resize', updateEpArrows);
+      });
 
       async function loadShowInfo() {
         try {
           const data = await fetch(`${serverUrl}/emby/Items?Ids=${itemId}` +
-            `&Fields=Overview,Genres,ProductionYear,OfficialRating,ChildCount&api_key=${apiKey}`).then(r => r.json());
+            `&Fields=Overview,Genres,ProductionYear,OfficialRating,ChildCount,RunTimeTicks&api_key=${apiKey}`).then(r => r.json());
           showInfo = (data.Items || [])[0] || null;
         } catch (e) { console.error('show info error:', e); }
         if (!showInfo) return;
@@ -3569,8 +4135,10 @@
         if (episodes && episodes.length) renderEpisodes(episodes);
 
         try {
-          const subs = await fetch(`${serverUrl}/emby/Items?ParentId=${itemId}&Recursive=true` +
-            `&IncludeItemTypes=Episode&HasSubtitles=true&api_key=${apiKey}`).then(r => r.json());
+          const subs = await fetch(IS_MOVIE
+            ? `${serverUrl}/emby/Items?Ids=${itemId}&HasSubtitles=true&api_key=${apiKey}`
+            : `${serverUrl}/emby/Items?ParentId=${itemId}&Recursive=true` +
+              `&IncludeItemTypes=Episode&HasSubtitles=true&api_key=${apiKey}`).then(r => r.json());
           episodesWithSubs = new Set((subs.Items || []).map(i => i.Id));
         } catch (e) { console.error('subtitle list error:', e); }
         renderShowMeta();
@@ -3582,11 +4150,11 @@
       function setInfoMeta(ep) {
         if (!ep) return;
         const runtime = ep.RunTimeTicks ? Math.round(ep.RunTimeTicks / 600000000) : 7;
-        document.getElementById('infoTitle').textContent = `${epCode(ep)} - ${ep.Name}`;
+        document.getElementById('infoTitle').textContent = epLabel(ep);
         fillMeta(document.getElementById('infoDuration'), [
           showInfo ? (showInfo.Genres || []).join(' & ') : '',
           showInfo && showInfo.ProductionYear ? String(showInfo.ProductionYear) : '',
-          `${runtime} min`,
+          IS_MOVIE ? runtimeText(ep.RunTimeTicks) : `${runtime} min`,
         ], epHasSubs(ep), showRating());
       }
 
@@ -3743,74 +4311,37 @@
       });
 
       // ===== REMOTE / ARROW KEY NAVIGATION =====
+      // Layout: hero buttons (Play, Shuffle) -> season tabs -> episode
+      // row. Left/Right move within a row, Up/Down between rows.
       document.addEventListener('keydown', (e) => {
-        // Don't intercept when player overlay is active or typing in a form field
         const overlay = document.getElementById('playerOverlay');
         if (overlay.classList.contains('active') && !overlay.classList.contains('pip')) return;
         if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
-        if (e.target.closest && e.target.closest('.season-dd__menu')) return;
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(e.key)) return;
 
         const focused = document.activeElement;
-        const isEpisode = focused && focused.closest('#episodes');
-        // The season buttons are hidden now (the dropdown drives
-        // them), so the "sidebar" group is Play, Shuffle and the
-        // season dropdown.
-        const isSeason = false;
-        const isSidebar = focused && (focused.closest('.show-actions') || focused.id === 'seasonSelect');
-        const isNav = focused && focused.closest('.top-nav');
-
-        // Gather navigable groups
-        const seasonBtns = [];
-        const epItems = Array.from(document.querySelectorAll('#episodes li'));
-        const sidebarControls = [
-          document.getElementById('play-button'),
-          document.getElementById('shuffle-button'),
-          document.getElementById('seasonSelect')
-        ].filter(Boolean);
-
-        if (e.key === 'ArrowDown') {
-          e.preventDefault();
-          if (isSeason) {
-            const idx = seasonBtns.indexOf(focused);
-            if (idx < seasonBtns.length - 1) seasonBtns[idx + 1].focus();
-            else if (sidebarControls.length) sidebarControls[0].focus();
-          } else if (isSidebar && !isSeason) {
-            const idx = sidebarControls.indexOf(focused);
-            if (idx < sidebarControls.length - 1) sidebarControls[idx + 1].focus();
-          } else if (isEpisode) {
-            const idx = epItems.indexOf(focused);
-            if (idx < epItems.length - 1) { epItems[idx + 1].focus(); epItems[idx + 1].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-          } else {
-            // Nothing focused in app — focus first season or first episode
-            if (seasonBtns.length) seasonBtns[0].focus();
-            else if (epItems.length) epItems[0].focus();
-          }
-        } else if (e.key === 'ArrowUp') {
-          e.preventDefault();
-          if (isSeason) {
-            const idx = seasonBtns.indexOf(focused);
-            if (idx > 0) seasonBtns[idx - 1].focus();
-          } else if (isSidebar && !isSeason) {
-            const idx = sidebarControls.indexOf(focused);
-            if (idx > 0) sidebarControls[idx - 1].focus();
-            else if (seasonBtns.length) seasonBtns[seasonBtns.length - 1].focus();
-          } else if (isEpisode) {
-            const idx = epItems.indexOf(focused);
-            if (idx > 0) { epItems[idx - 1].focus(); epItems[idx - 1].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-          }
-        } else if (e.key === 'ArrowRight') {
-          e.preventDefault();
-          if (isSeason || isSidebar) {
-            // Jump from sidebar to episode list
-            if (epItems.length) { epItems[0].focus(); epItems[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' }); }
-          }
-        } else if (e.key === 'ArrowLeft') {
-          e.preventDefault();
-          if (isEpisode) {
-            // Jump from episode list back to sidebar
-            const sel = document.getElementById('seasonSelect');
-            if (sel) sel.focus();
-          }
+        if (focused && focused.closest('.top-nav, .bl-rail')) return;
+        const rows = [
+          ['play-button', 'shuffle-button'].map(id => document.getElementById(id)).filter(Boolean),
+          Array.from(document.querySelectorAll('#seasons .season-selector__button')),
+          Array.from(document.querySelectorAll('#episodes li')),
+        ].filter(r => r.length);
+        const focusEl = el => {
+          if (!el) return;
+          el.focus({ preventScroll: true });
+          el.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
+        };
+        let r = rows.findIndex(row => row.includes(focused));
+        e.preventDefault();
+        if (r < 0) { focusEl(rows[0][0]); return; }
+        const row = rows[r], i = row.indexOf(focused);
+        if (e.key === 'ArrowRight') focusEl(row[Math.min(i + 1, row.length - 1)]);
+        else if (e.key === 'ArrowLeft') focusEl(row[Math.max(i - 1, 0)]);
+        else {
+          const target = rows[r + (e.key === 'ArrowDown' ? 1 : -1)];
+          if (!target) return;
+          // land on the selected season / playing episode if there is one
+          focusEl(target.find(el => el.classList.contains('selected')) || target[0]);
         }
       });
 
@@ -3826,17 +4357,21 @@
       // PLAY EPISODE
       let onEndedHandler = null;
       async function playEpisode(episode, index, seekTime) {
+        // forget any "next" prepared for the previous episode (and cancel
+        // one still being prepared) so Up Next / auto-advance never use it
+        nextPrepared = null; nextPrefetchStarted = false; nextPrepToken++;
+        upNextOverlay.setNext(null);
         openPlayer();
         wireMediaSession(episode);
 
-        const niceTitle = `S${episode.ParentIndexNumber}E${episode.IndexNumber}: ${episode.Name}`;
+        const niceTitle = epLabel(episode);
         setPlayerTitle(niceTitle);
-        document.title = `Watch Bluey! | ${niceTitle}`;
+        document.title = IS_MOVIE ? PAGE.titlePrefix : `${PAGE.titlePrefix} | ${niceTitle}`;
         syncSeasonHighlight(episode);
 
         const poster = embyImageUrl(episode, 1920);
         window.__castTitle = niceTitle;
-        window.__castSubtitle = `Bluey | Season ${episode.ParentIndexNumber}`;
+        window.__castSubtitle = IS_MOVIE ? PAGE.name : `${PAGE.name} | Season ${episode.ParentIndexNumber}`;
         window.__castPoster = poster;
         // Cast-specific episode metadata (TvShowMediaMetadata fields
         // the Default Media Receiver reads in modifyLoadRequestFn).
@@ -4072,6 +4607,7 @@
               prefetchEpisodes(season);
               const seasonBtn = document.createElement('button');
               seasonBtn.classList.add('season-selector__button');
+              seasonBtn.setAttribute('role', 'tab');
               seasonBtn.setAttribute('data-season-id', season.Id);
               seasonBtn.innerHTML = `<span>Season ${season.IndexNumber}</span><span class="ep-count"></span>`;
               // Fill episode count once available
@@ -4110,6 +4646,11 @@
 
             // Deep link: navigate to correct season/episode
             if (pendingDeepLink) tryDeepLink();
+            // "/watch/episodes#play" (Play on the Watch page): start S1 E1.
+            else if (location.hash === '#play') {
+              history.replaceState(null, '', location.pathname + location.search);
+              playFromStart();
+            }
           })
           .catch(err => console.error('seasons error:', err));
       }
@@ -4151,10 +4692,10 @@
           const info = document.createElement('div');
           info.className = 'ep-info';
           const h2 = document.createElement('h2');
-          h2.textContent = `${epCode(episode)} - ${episode.Name}`;
+          h2.textContent = episode.Name || '';
           const meta = document.createElement('div');
           meta.className = 'ep-meta';
-          fillMeta(meta, [`${runtime} min`], epHasSubs(episode), showRating());
+          fillMeta(meta, [`S${episode.ParentIndexNumber} E${episode.IndexNumber}`, `${runtime} min`], epHasSubs(episode), '');
           const p = document.createElement('p');
           p.textContent = episode.Overview || '';
           info.append(h2, meta, p);
@@ -4167,6 +4708,8 @@
           if (currentEpisodeIndex === index) li.classList.add('selected');
           episodeList.appendChild(li);
         });
+        episodeList.scrollLeft = 0;
+        updateEpArrows();
       }
 
       // Track-list change listeners.
@@ -4395,7 +4938,7 @@
         const sb = document.getElementById('shuffle-button');
         sb.classList.toggle('active', shuffleMode);
         sb.setAttribute('aria-pressed', shuffleMode ? 'true' : 'false');
-        document.getElementById('playLabel').textContent = shuffleMode ? 'Shuffle Play' : 'Play';
+        document.getElementById('playLabel').textContent = IS_MOVIE ? 'Play' : (shuffleMode ? 'Shuffle Play' : 'Play S1 E1');
         prepareNextEpisodePreview();
       }
 
@@ -4406,6 +4949,12 @@
       // target season's episode list if it isn't cached yet, then
       // hands off to playEpisode like everywhere else.
       async function playFromStart() {
+        if (IS_MOVIE) {
+          if (!showInfo) { showToast('Still loading — try again in a sec.'); return; }
+          currentEpisodeIndex = 0;
+          playEpisode(showInfo, 0);
+          return;
+        }
         if (!seasonsList || seasonsList.length === 0) {
           showToast('Still loading seasons — try again in a sec.');
           return;
@@ -4470,8 +5019,8 @@
         const ep = episodes[currentEpisodeIndex];
         const s = ep.ParentIndexNumber;
         const e = ep.IndexNumber;
-        const shareUrl = `${window.location.origin}${window.location.pathname}?s${s}e${e}`;
-        const shareTitle = `Bluey S${s}E${e}: ${ep.Name}`;
+        const shareUrl = IS_MOVIE ? `${window.location.origin}${window.location.pathname}` : `${window.location.origin}${window.location.pathname}?s${s}e${e}`;
+        const shareTitle = IS_MOVIE ? ep.Name : `${PAGE.name} S${s}E${e}: ${ep.Name}`;
 
         // Use native share if available (mobile), else copy to clipboard
         if (navigator.share) {
@@ -4652,6 +5201,9 @@
                 if (v != null) return v;
               }
               if (el.id === 'showBackdrop') {
+                const bb = el.getBoundingClientRect();
+                // left ~60% sits under the dark wash -> treat as dark
+                if ((x - bb.left) / bb.width < 0.6) return 0.04;
                 const img = bgImage(el);
                 if (img) {
                   const cs = getComputedStyle(el);

@@ -2155,7 +2155,7 @@
         if (!ep){ nextPrepared = null; upNextOverlay.setNext(null); return; }
         const seasonIndex = seasonsList.indexOf(cand.season);
         const epIndex = list.findIndex(x => x.Id === ep.Id);
-        const poster = `${serverUrl}/emby/Items/${ep.Id}/Images/Primary?api_key=${apiKey}`;
+        const poster = embyImageUrl(ep, 1920);
         let prepared = { episode: ep, season: cand.season, seasonIndex, epIndex, poster, hls:null, mp4:null, audioIndex:null, audioStreams:[], mediaSourceId:null, subStreams:[], subPickIndex:null, subPickCode:'off', runTimeTicks:0 };
         try{
           const timestamp = Date.now();
@@ -2176,6 +2176,7 @@
           try { const img = new Image(); img.src = poster; } catch {}
           prepared.hls = hls;
           prepared.mp4 = mp4;
+          prepared.playSessionId = info.PlaySessionId;
           // Cast HLS for non-default audio — same strategy as
           // playEpisode (TS segments, separate -cast session id).
           prepared.castHls = (pick.index === defaultAudioIndex)
@@ -2245,6 +2246,7 @@
           // src loads so the display doesn't briefly show the HLS-
           // manifest's rounded-up length and then flip.
           setDurationOverrideFromTicks(nextPrepared.runTimeTicks);
+          switchPlaySession(nextPrepared.playSessionId);
           player.src({ src: nextPrepared.hls, type: 'application/x-mpegURL' });
           currentAudioStreamIndexUsed = nextPrepared.audioIndex;
           currentDefaultAudioIndex = nextPrepared.defaultAudioIndex ?? null;
@@ -2589,7 +2591,7 @@
           title: `S${episode.ParentIndexNumber}E${episode.IndexNumber}: ${episode.Name}`,
           artist: 'Bluey',
           album: `Season ${episode.ParentIndexNumber}`,
-          artwork: [{ src: `${serverUrl}/emby/Items/${episode.Id}/Images/Primary?api_key=${apiKey}`, sizes: '1920x1080', type: 'image/png' }]
+          artwork: [{ src: embyImageUrl(episode, 512), sizes: '512x288', type: 'image/jpeg' }]
         });
         navigator.mediaSession.setActionHandler('previoustrack', () => jumpPrev());
         navigator.mediaSession.setActionHandler('nexttrack', () => jumpNext());
@@ -2656,7 +2658,12 @@
                   `&VideoCodec=h264&AudioCodec=aac` +
                   `&VideoBitrate=${VideoBitRate}&AudioBitrate=${AudioBitRate}` +
                   `&TranscodingMaxAudioChannels=2` +
-                  `&SegmentContainer=fmp4&MinSegments=2&h264-profile=main`;
+                  `&SegmentContainer=fmp4&MinSegments=2`;
+        // No h264-profile cap: the library is H.264 High profile, which
+        // every browser plays. Capping to "main" forced Emby to fully
+        // re-encode (libx264, lossy, CPU-heavy) for every viewer;
+        // without it Emby stream-copies video + audio into HLS
+        // ("directstream", -c:v copy -c:a copy) — original quality.
         if (typeof audioIndex === 'number') url += `&AudioStreamIndex=${audioIndex}`;
         return url;
       }
@@ -2676,7 +2683,7 @@
                   `&VideoCodec=h264&AudioCodec=aac` +
                   `&VideoBitrate=${VideoBitRate}&AudioBitrate=${AudioBitRate}` +
                   `&TranscodingMaxAudioChannels=2` +
-                  `&SegmentContainer=ts&MinSegments=2&h264-profile=main`;
+                  `&SegmentContainer=ts&MinSegments=2`;
         if (typeof audioIndex === 'number') url += `&AudioStreamIndex=${audioIndex}`;
         return url;
       }
@@ -2714,6 +2721,47 @@
         if (o.mediaSourceId) url += `&MediaSourceId=${o.mediaSourceId}`;
         return url;
       }
+
+      // Sized, cacheable episode image. maxWidth makes Emby send a
+      // resized copy instead of the full original; the Primary image
+      // tag makes the URL change only when the artwork changes, so
+      // browsers can cache it across visits.
+      function embyImageUrl(item, maxWidth) {
+        const tag = item && item.ImageTags && item.ImageTags.Primary;
+        return `${serverUrl}/emby/Items/${item.Id}/Images/Primary` +
+               `?maxWidth=${maxWidth}&quality=90` +
+               (tag ? `&tag=${tag}` : '') +
+               `&api_key=${apiKey}`;
+      }
+
+      // Tell Emby to stop the remux job of a play session we're
+      // leaving (new episode, audio-language switch, tab closed).
+      // Without this the old ffmpeg job keeps running until Emby's
+      // idle timeout. keepalive lets it finish during page unload.
+      function stopEmbyEncoding(playSessionId) {
+        if (!playSessionId) return;
+        try {
+          fetch(`${serverUrl}/emby/Videos/ActiveEncodings` +
+                `?PlaySessionId=${encodeURIComponent(playSessionId)}&api_key=${apiKey}`,
+                { method: 'DELETE', keepalive: true }).catch(() => {});
+        } catch {}
+      }
+      // Switch to a new local play session and stop the previous one
+      // (plus its '-fb' fallback). The '-cast' session is left alone:
+      // the Chromecast receiver may still be playing it.
+      function switchPlaySession(newId) {
+        const old = currentPlaySessionId;
+        currentPlaySessionId = newId || null;
+        if (old && old !== newId) {
+          stopEmbyEncoding(old);
+          stopEmbyEncoding(old + '-fb');
+        }
+      }
+      window.addEventListener('pagehide', () => {
+        if (window.__isCasting) return;
+        stopEmbyEncoding(currentPlaySessionId);
+        if (currentPlaySessionId) stopEmbyEncoding(currentPlaySessionId + '-fb');
+      });
 
       function getCurrentTime() { return player.currentTime() || 0; }
 
@@ -2855,7 +2903,7 @@
         document.title = `Watch Bluey! | ${niceTitle}`;
         syncSeasonHighlight(episode);
 
-        const poster = `${serverUrl}/emby/Items/${episode.Id}/Images/Primary?api_key=${apiKey}`;
+        const poster = embyImageUrl(episode, 1920);
         window.__castTitle = niceTitle;
         window.__castSubtitle = `Bluey | Season ${episode.ParentIndexNumber}`;
         window.__castPoster = poster;
@@ -2905,7 +2953,7 @@
           (audioStreams.find(s => s.IsDefault) || audioStreams[0])?.Index;
         currentDefaultAudioIndex = defaultAudioIndex;
         currentMediaSourceId = mediaSourceId;
-        currentPlaySessionId = PlaySessionId;
+        switchPlaySession(PlaySessionId);
         currentVideoBitRate = VideoBitRate;
         currentAudioBitRate = AudioBitRate;
         const progressive = buildMp4Url(episode, currentAudioStreamIndexUsed,
@@ -3157,16 +3205,29 @@
         episodesArr.forEach((episode, index) => {
           const li = document.createElement('li');
           const runtime = episode.RunTimeTicks ? Math.round(episode.RunTimeTicks / 600000000) : 7;
-          li.innerHTML = `
-            <img class="ep-thumb" src="${serverUrl}/emby/Items/${episode.Id}/Images/Primary?api_key=${apiKey}" alt="${episode.Name}">
-            <div class="ep-info">
-              <h2>Episode ${episode.IndexNumber}: ${episode.Name}</h2>
-              <p>${episode.Overview || ''}</p>
-              <div class="ep-meta">
-                <span class="ep-duration">${runtime}m</span>
-              </div>
-            </div>
-          `;
+          // Built with DOM nodes + textContent (not innerHTML) so an
+          // episode name/overview can never inject markup or script.
+          // Same structure and classes as before.
+          const img = document.createElement('img');
+          img.className = 'ep-thumb';
+          img.loading = 'lazy';
+          img.decoding = 'async';
+          img.src = embyImageUrl(episode, 640);
+          img.alt = episode.Name || '';
+          const info = document.createElement('div');
+          info.className = 'ep-info';
+          const h2 = document.createElement('h2');
+          h2.textContent = `Episode ${episode.IndexNumber}: ${episode.Name}`;
+          const p = document.createElement('p');
+          p.textContent = episode.Overview || '';
+          const meta = document.createElement('div');
+          meta.className = 'ep-meta';
+          const dur = document.createElement('span');
+          dur.className = 'ep-duration';
+          dur.textContent = `${runtime}m`;
+          meta.appendChild(dur);
+          info.append(h2, p, meta);
+          li.append(img, info);
           li.setAttribute('tabindex', '0');
           li.addEventListener('click', () => { currentEpisodeIndex = index; playEpisode(episode, index); });
           li.addEventListener('keydown', (e) => {

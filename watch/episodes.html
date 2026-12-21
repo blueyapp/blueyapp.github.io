@@ -1670,6 +1670,15 @@
           }
         },
         html5: {
+          // iPhone/iPad Safari plays HLS natively, and by default
+          // video.js then mirrors Safari's OWN audio-track list (a
+          // single unnamed "Audio" track from the manifest) instead
+          // of the language list we build in populateAudioTracks().
+          // Turning native audio tracks off keeps the menu ours on
+          // every browser; picking a language reloads the stream
+          // with the right AudioStreamIndex (see _onAudioTrackChange).
+          nativeAudioTracks: false,
+          nativeVideoTracks: false,
           vhs: {
             smoothQualityChange: true,
             limitRenditionByPlayerDimensions: true,
@@ -3319,6 +3328,25 @@
         castSetActiveSubtitle(activeCode);
       }
 
+      // Drop subtitle/caption tracks we didn't add ourselves. Now
+      // that video is stream-copied, closed captions embedded in the
+      // source H.264 pass through, and Safari (and VHS) expose them
+      // as an extra "Subtitles"/"CC1" track next to our English SRT.
+      function _pruneForeignTextTracks() {
+        const tt = player.textTracks();
+        const mine = player.remoteTextTracks();
+        for (let i = tt.length - 1; i >= 0; i--) {
+          const t = tt[i];
+          if (t.kind !== 'subtitles' && t.kind !== 'captions') continue;
+          let ours = false;
+          for (let j = 0; j < mine.length; j++) if (mine[j] === t) { ours = true; break; }
+          if (ours) continue;
+          try { t.mode = 'disabled'; } catch {}
+          try { tt.removeTrack(t); } catch {}
+        }
+      }
+      function _onTextTrackAdd() { setTimeout(_pruneForeignTextTracks, 0); }
+
       function rebindTrackListeners() {
         const at = player.audioTracks();
         const tt = player.textTracks();
@@ -3326,8 +3354,11 @@
         // was never added, so this is safe to call repeatedly.
         try { at.removeEventListener('change', _onAudioTrackChange); } catch {}
         try { tt.removeEventListener('change', _onTextTrackChange); } catch {}
+        try { tt.removeEventListener('addtrack', _onTextTrackAdd); } catch {}
         try { at.addEventListener('change', _onAudioTrackChange); } catch {}
         try { tt.addEventListener('change', _onTextTrackChange); } catch {}
+        try { tt.addEventListener('addtrack', _onTextTrackAdd); } catch {}
+        _pruneForeignTextTracks();
       }
 
       // Populate the player's AudioTrackList from the current

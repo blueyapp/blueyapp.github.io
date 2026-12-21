@@ -2288,10 +2288,49 @@
           vhs: {
             smoothQualityChange: true,
             limitRenditionByPlayerDimensions: true,
-            overrideNative: false
+            // Use video.js's own HLS engine everywhere except iPhone /
+            // iPad (no full MediaSource there). Newer Chrome has its
+            // own built-in HLS player, which we can't correct for the
+            // duplicate last segment Emby serves (see trimTrailingSegment).
+            overrideNative: !(videojs.browser.IS_IOS || videojs.browser.IS_IPADOS)
           }
         }
       });
+
+      // ── Drop Emby's duplicate final segment ────────────────────
+      // In stream-copy mode Emby's playlist always lists fixed 6 s
+      // segments up to a rounded-up length (e.g. 71 × 6 = 426 s for a
+      // 420.2 s file), but ffmpeg cuts at keyframes and its last real
+      // segment already runs to the end. Requesting the extra listed
+      // segment makes Emby re-encode from the previous keyframe, so it
+      // repeats the final ~2 s with earlier timestamps. Browsers reject
+      // that ("buffers not in DTS sequence"): Chrome restarted the
+      // stream in a loop and video.js fell back to the MP4 with a
+      // "Stream hiccup" toast.
+      //
+      // Checked against the whole library (157 episodes): in 156 the
+      // picture ends exactly where the last listed segment starts, so
+      // that segment only ever covers 0.07–4.87 s of leftover audio and
+      // is always the duplicate. The one episode whose last segment
+      // carries real picture has 5.12 s in it. So the last segment is
+      // dropped when it covers under 5 s of the exact runtime.
+      const TAIL_DROP_SEC = 5;
+      function trimTrailingSegment() {
+        try {
+          const vhs = player.tech(true) && player.tech(true).vhs;
+          const media = vhs && vhs.playlists && vhs.playlists.media();
+          const exact = __overrideDurationSec;
+          if (!media || !media.segments || media.segments.length < 2 || !(exact > 0)) return;
+          if (media.__blueyTrimmed) return;
+          const lastStart = media.segments.slice(0, -1).reduce((a, s) => a + s.duration, 0);
+          if (exact - lastStart < TAIL_DROP_SEC) {
+            media.segments.pop();
+            media.__blueyTrimmed = true;
+            console.info(`Dropped Emby's trailing duplicate segment (${(exact - lastStart).toFixed(2)}s); stream ends at ${lastStart}s`);
+          }
+        } catch (e) { console.warn('trimTrailingSegment failed', e); }
+      }
+      player.on('loadedmetadata', trimTrailingSegment);
 
       // ── Duration override ──────────────────────────────────────
       // video.js reads duration from the HLS manifest, which rounds
@@ -2715,9 +2754,17 @@
           return;
         }
         if (!eosTimer) {
+          const tAtSchedule = player.currentTime() || 0;
           eosTimer = setTimeout(() => {
             eosTimer = null;
             if (!nearEndNow()) return;
+            // Only rescue a genuinely stuck ending. If playback is still
+            // moving, let the real 'ended' happen so the last seconds of
+            // the episode aren't cut off.
+            if (!player.paused() && (player.currentTime() || 0) - tAtSchedule > 0.25) {
+              scheduleFinishIfStuck('still-playing');
+              return;
+            }
             eosFired = true;
             setTimeout(() => { eosFired = false; }, 2500);
             console.warn('EOS guard: finishing playback (', reason, ')');
@@ -4499,7 +4546,12 @@
         // think we're at the tail when we're really 3s away.
         const d = realDuration();
         const t = player.currentTime() || 0;
-        if (isFinite(d) && d > 0 && (d - t) <= 3) {
+        // A decode error in the last segment or two is Emby's duplicate
+        // tail (see trimTrailingSegment) in a file the trim rule didn't
+        // catch: treat the episode as finished rather than restarting
+        // it through the fallback.
+        const tailDecodeError = err && err.code === 3 && (d - t) <= 16;
+        if (isFinite(d) && d > 0 && ((d - t) <= 3 || tailDecodeError)) {
           console.warn('Near-end hiccup detected — advancing.');
           if (!advanceGuard()) return;
           if (nextPrepared) { playNextPrepared(true); } else { queueNextEpisode(); }
